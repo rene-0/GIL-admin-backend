@@ -1,5 +1,6 @@
 import { Request, Response } from "express"
 import jwt from "jsonwebtoken"
+import { unauthorized } from "../../presentation/helpers/http-helper"
 import { Controller } from "../../presentation/protocols/controller"
 
 type User = {
@@ -14,7 +15,12 @@ export const adaptRoute = (controller: Controller) => {
     let decodedToken
     if (accessToken) {
       const accessTokenWithoutBearer = Array.isArray(accessToken) ? accessToken[0].split(" ")[1] : accessToken.split(" ")[1]
-      decodedToken = jwt.verify(accessTokenWithoutBearer, process.env.SECRETE_TOKEN as string) as User
+      try {
+        decodedToken = jwt.verify(accessTokenWithoutBearer, process.env.SECRETE_TOKEN as string) as User
+      } catch (error) {
+        const response = unauthorized(new Error("Invalid token"))
+        res.status(response.statusCode).json(response.body)
+      }
     }
     req.user = decodedToken
     const httpResponse = await controller.handle(req, res)
