@@ -1,4 +1,4 @@
-import { RefreshToken } from '../../../../data/use-cases/refresh-token'
-import { UserRepository } from '../../../../infra/db/postgress/repositories/user-repository'
+import { RefreshToken } from "../../../../data/use-cases/refresh-token"
+import { AdminRepository } from "../../../../infrastructure/db/postgres/repositories/admin-repository"
 
-export const makeRefreshToken = () => new RefreshToken(new UserRepository())
+export const makeRefreshToken = () => new RefreshToken(new AdminRepository())

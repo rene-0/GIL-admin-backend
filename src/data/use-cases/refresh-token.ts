@@ -1,7 +1,7 @@
 import jwt, { JwtPayload } from "jsonwebtoken"
 import { Admin } from "../../domain/models/entities/Admin"
 import { IRefreshToken } from "../../domain/use-cases/authentication/refresh-token"
-import { GetUserByIdRepository } from "../protocols/user/get-user-by-id"
+import { GetAdminByIdRepository } from "../protocols/admin/get-admin-by-id"
 
 type JWTPayload = {
   id: Admin["id"]
@@ -12,7 +12,7 @@ type JWTPayload = {
 }
 
 export class RefreshToken implements IRefreshToken {
-  constructor(readonly userRepository: GetUserByIdRepository) {}
+  constructor(readonly adminRepository: GetAdminByIdRepository) {}
   async refreshToken(request: IRefreshToken.Request): Promise<IRefreshToken.Response> {
     const expiresInSeconds = 60 * 60 // 1h
     let tokenPayload: JwtPayload
@@ -27,18 +27,18 @@ export class RefreshToken implements IRefreshToken {
       return null
     }
 
-    const user = await this.userRepository.getUserById({ id: tokenPayload.id })
+    const admin = await this.adminRepository.getAdminById({ id: tokenPayload.id })
 
-    if (!user) {
+    if (!admin) {
       return null
     }
 
-    const accessToken = jwt.sign(user, process.env.SECRETE_TOKEN, { expiresIn: "1h" })
+    const accessToken = jwt.sign(admin, process.env.SECRETE_TOKEN, { expiresIn: "1h" })
 
     if (!accessToken) {
       return null
     }
 
-    return { ...user, accessToken: { token: accessToken, expiresIn: expiresInSeconds } }
+    return { ...admin, accessToken: { token: accessToken, expiresIn: expiresInSeconds } }
   }
 }

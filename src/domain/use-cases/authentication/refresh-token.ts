@@ -1,4 +1,4 @@
-import { User } from '../../models/entities/User'
+import { User } from "../../models/entities/User"
 
 export interface IRefreshToken {
   refreshToken: (request: IRefreshToken.Request) => Promise<IRefreshToken.Response>
@@ -15,9 +15,8 @@ export namespace IRefreshToken {
   }
 
   export type Response = {
-    email: User['email']
-    name: User['name']
-    phoneNumber: User['phoneNumber']
+    email: User["email"]
+    name: User["name"]
     password?: never
     accessToken: AccessToken
   }
