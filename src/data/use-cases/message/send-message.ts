@@ -8,7 +8,7 @@ export class SendMessage implements ISendMessage {
     private readonly sendMessageRepository: SendMessageRepository,
   ) {}
 
-  async sendMessage(request: ISendMessage.Request): Promise<ISendMessage.Output> {
+  async sendMessage(request: ISendMessage.Request): Promise<ISendMessage.Response> {
     const contact = await this.findContactById.findContactById({ id: request.contactId })
 
     return await this.sendMessageRepository.sendMessage({
