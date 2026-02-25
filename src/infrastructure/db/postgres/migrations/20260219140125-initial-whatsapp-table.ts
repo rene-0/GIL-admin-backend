@@ -1,8 +1,8 @@
-import { DataTypes, QueryInterface } from 'sequelize'
+import { DataTypes, QueryInterface } from "sequelize"
 
 export = {
   up: async (queryInterface: QueryInterface) => {
-    await queryInterface.createTable('Whatsapps', {
+    await queryInterface.createTable("Whatsapps", {
       id: {
         type: DataTypes.BIGINT,
         autoIncrement: true,
@@ -10,7 +10,7 @@ export = {
         allowNull: false,
       },
       accessToken: {
-        type: DataTypes.STRING,
+        type: DataTypes.STRING(500),
         allowNull: false,
       },
       whatsappBusinessPhoneNumberId: {
@@ -31,6 +31,6 @@ export = {
   },
 
   down: async (queryInterface: QueryInterface) => {
-    await queryInterface.dropTable('Whatsapps')
+    await queryInterface.dropTable("Whatsapps")
   },
 }

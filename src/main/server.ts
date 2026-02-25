@@ -1,3 +1,7 @@
+import dotenv from "dotenv"
+dotenv.config()
+// I must be imported before any other module that uses environment variables
+
 import http from "http"
 import { SequelizeHelper } from "../infrastructure/db/postgres/helpers/sequelize-helper"
 

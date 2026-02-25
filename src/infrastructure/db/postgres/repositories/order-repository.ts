@@ -1,10 +1,31 @@
 import { QueryTypes } from "sequelize"
+import { CreateOrderRepository } from "../../../../data/protocols/order/create-order-repository"
 import { GetOrderRepository } from "../../../../data/protocols/order/get-order-repository"
 import { GetOrdersRepository } from "../../../../data/protocols/order/get-orders-repository"
+import { UpdateOrderRepository } from "../../../../data/protocols/order/update-order-repository"
 import { SequelizeHelper } from "../helpers/sequelize-helper"
 
-export class OrderRepository implements GetOrderRepository, GetOrdersRepository {
+export class OrderRepository implements CreateOrderRepository, GetOrderRepository, GetOrdersRepository, UpdateOrderRepository {
   constructor(private readonly sequelize = SequelizeHelper.instance.sequelize) {}
+  async updateOrder(request: UpdateOrderRepository.Request): Promise<UpdateOrderRepository.Response> {
+    const [order] = await this.sequelize.query<{ id: string }>(
+      `UPDATE "Orders"
+         SET status = :status, "updatedAt" = NOW()
+         WHERE id = :orderId AND "userId" = :userId
+         RETURNING id
+         `,
+      {
+        replacements: {
+          orderId: request.orderId,
+          status: request.status,
+          userId: request.userId,
+        },
+        type: QueryTypes.SELECT,
+      },
+    )
+    return order?.id
+  }
+
   async getOrders(request: GetOrdersRepository.Request): Promise<GetOrdersRepository.Response> {
     const orders = await this.sequelize.query<GetOrdersRepository.QueryResponse>(
       `SELECT
@@ -174,5 +195,67 @@ export class OrderRepository implements GetOrderRepository, GetOrdersRepository 
 
     orderResponse.orderProducts = Array.from(orderProductsMap.values())
     return orderResponse
+  }
+
+  async createOrder(request: CreateOrderRepository.Request): Promise<CreateOrderRepository.Response> {
+    const transaction = await this.sequelize.transaction()
+    try {
+      // Insert order
+      const [order] = await this.sequelize.query<{ id: string }>(
+        `INSERT INTO "Orders" (status, "userId", "createdAt", "updatedAt")
+         VALUES (:status, :userId, NOW(), NOW())
+         RETURNING id`,
+        {
+          replacements: {
+            userId: request.userId,
+            status: request.status,
+          },
+          type: QueryTypes.SELECT,
+          transaction,
+        },
+      )
+
+      // Insert order items
+      for (const item of request.products) {
+        const [orderProduct] = await this.sequelize.query<{ id: string }>(
+          `INSERT INTO "OrderProducts" ("orderId", "productId", quantity, "createdAt", "updatedAt")
+           VALUES (:orderId, :productId, :quantity, NOW(), NOW())
+           RETURNING id`,
+          {
+            replacements: {
+              orderId: order.id,
+              productId: item.id,
+              quantity: item.quantity,
+            },
+            type: QueryTypes.SELECT,
+            transaction,
+          },
+        )
+        for (const ingredientId of item.ingredientIds) {
+          await this.sequelize.query(
+            `INSERT INTO "OrderProductsIngredients"
+              ("orderProductId", "ingredientId", "createdAt", "updatedAt")
+              VALUES (:orderProductId, :ingredientId, NOW(), NOW())`,
+            {
+              replacements: {
+                orderProductId: orderProduct.id,
+                ingredientId,
+              },
+              type: QueryTypes.INSERT,
+              transaction,
+            },
+          )
+        }
+      }
+
+      await transaction.commit()
+
+      return {
+        id: order.id,
+      }
+    } catch (error) {
+      await transaction.rollback()
+      throw error
+    }
   }
 }

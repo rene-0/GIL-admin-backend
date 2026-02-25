@@ -1,0 +1,59 @@
+import { Request } from "express"
+import { ISendMessage } from "../../../../domain/use-cases/message/send-message"
+import { badRequest, ok, serverError } from "../../../helpers/http-helper"
+import { Controller } from "../../../protocols/controller"
+import { HttpResponse } from "../../../protocols/http"
+import { ISchemaValidator } from "../../../validation/schema-validator"
+
+export class SendMessageController implements Controller {
+  constructor(
+    private readonly sendMessage: ISendMessage,
+    private readonly validator: ISchemaValidator,
+  ) {}
+
+  async handle(request: SendMessageController.HttpRequest): Promise<HttpResponse<any>> {
+    try {
+      const { content, contactId } = request.body
+      const adminId = request.admin?.id
+
+      const { isValid, errors } = this.validator.validate({ content, contactId, userId: adminId })
+      if (!isValid) {
+        return badRequest(errors)
+      }
+
+      const message = await this.sendMessage.sendMessage({
+        content,
+        adminId,
+        contactId,
+      })
+
+      return ok(message)
+    } catch (error) {
+      return serverError(error)
+    }
+  }
+}
+
+export namespace SendMessageController {
+  export type HttpRequest = Request<any, any, Body> & { admin?: Admin }
+
+  type Admin = {
+    id: string
+    name: string
+    email: string
+  }
+
+  type Body = {
+    content: string
+    contactId: string
+  }
+
+  export type Response = {
+    id: string
+    content: string
+    userId: string
+    contactId: string
+    createdAt: Date
+    updatedAt: Date
+  }
+}

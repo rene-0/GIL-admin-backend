@@ -6,7 +6,7 @@ export function badRequest<T>(response: any): HttpResponse<any> {
   return {
     statusCode: 400,
     body: {
-      response,
+      error: response,
     },
   }
 }

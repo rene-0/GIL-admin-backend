@@ -1,0 +1,44 @@
+import { DataTypes, QueryInterface } from "sequelize"
+
+export = {
+  up: async (queryInterface: QueryInterface) => {
+    await queryInterface.createTable("Messages", {
+      id: {
+        type: DataTypes.STRING,
+        primaryKey: true,
+        allowNull: false,
+      },
+      content: {
+        type: DataTypes.STRING,
+        allowNull: false,
+      },
+      type: {
+        type: DataTypes.STRING,
+        allowNull: false,
+      },
+      adminId: {
+        type: DataTypes.BIGINT,
+        autoIncrement: false,
+        allowNull: false,
+        references: {
+          model: "Admins", // nome da tabela, não o nome do modelo
+          key: "id",
+        },
+      },
+      createdAt: {
+        type: DataTypes.DATE,
+        allowNull: false,
+        defaultValue: new Date(),
+      },
+      updatedAt: {
+        type: DataTypes.DATE,
+        allowNull: false,
+        defaultValue: new Date(),
+      },
+    })
+  },
+
+  down: async (queryInterface: QueryInterface) => {
+    await queryInterface.dropTable("Messages")
+  },
+}

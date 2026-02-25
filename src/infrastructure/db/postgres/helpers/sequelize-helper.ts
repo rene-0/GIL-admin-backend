@@ -1,6 +1,4 @@
-import dotenv from "dotenv"
 import { Dialect, Sequelize } from "sequelize"
-dotenv.config()
 
 export class SequelizeHelper {
   static instance: SequelizeHelper
