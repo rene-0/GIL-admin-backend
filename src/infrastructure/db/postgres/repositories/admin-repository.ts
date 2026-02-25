@@ -37,7 +37,7 @@ export class AdminRepository implements DoesAccountExistsRepository, FindAdminBy
   async doesItExists({ email }: DoesAccountExistsRepository.Request): Promise<DoesAccountExistsRepository.Response> {
     const sql = `
 			select 1
-			from "Admin" u
+			from "Admins" u
 			where email = :email
 		`
     const admin = await this.sequelize.query(sql, {
