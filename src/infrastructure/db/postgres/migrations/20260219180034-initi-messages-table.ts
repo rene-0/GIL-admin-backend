@@ -16,10 +16,14 @@ export = {
         type: DataTypes.STRING,
         allowNull: false,
       },
+      from: {
+        type: DataTypes.STRING,
+        allowNull: true,
+      },
       adminId: {
         type: DataTypes.BIGINT,
         autoIncrement: false,
-        allowNull: false,
+        allowNull: true,
         references: {
           model: "Admins", // nome da tabela, não o nome do modelo
           key: "id",
