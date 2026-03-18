@@ -26,6 +26,6 @@ export class Authentication implements IAuthentication {
 
     const accessToken = jwt.sign({ id, email, name }, process.env.SECRETE_TOKEN, { expiresIn: "1h" })
     const refreshToken = jwt.sign({ id, email, name }, process.env.REFRESH_TOKEN, { expiresIn: "7d" })
-    return { name, email, accessToken: { token: accessToken, expiresIn: expiresInSeconds }, refreshToken }
+    return { id, name, email, accessToken: { token: accessToken, expiresIn: expiresInSeconds }, refreshToken }
   }
 }

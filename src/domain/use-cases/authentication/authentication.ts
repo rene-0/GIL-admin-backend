@@ -16,6 +16,7 @@ export namespace IAuthentication {
   }
 
   export type Response = {
+    id: string
     email: Admin["email"]
     name: Admin["name"]
     password?: never

@@ -7,5 +7,10 @@ export namespace IIsAccessTokenValid {
     accessToken: string
   }
 
-  export type Response = { email: string } | undefined
+  export type Response =
+    | {
+        id: string
+        email: string
+      }
+    | undefined
 }
