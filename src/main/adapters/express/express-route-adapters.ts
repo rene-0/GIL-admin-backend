@@ -1,7 +1,7 @@
 import { Request, Response } from "express"
 import jwt from "jsonwebtoken"
-import { unauthorized } from "../../presentation/helpers/http-helper"
-import { Controller } from "../../presentation/protocols/controller"
+import { unauthorized } from "../../../presentation/helpers/http-helper"
+import { HttpController } from "../../../presentation/protocols/http/http-controller"
 
 type Admin = {
   id: string
@@ -9,7 +9,7 @@ type Admin = {
   email: string
 }
 
-export const adaptRoute = (controller: Controller) => {
+export const adaptRoute = (controller: HttpController) => {
   return async (req: Request & { admin?: Admin }, res: Response) => {
     const accessToken = req?.headers["Authorization"] || req?.headers["authorization"]
     let decodedToken

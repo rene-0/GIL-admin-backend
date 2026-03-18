@@ -2,10 +2,10 @@ import { Request, Response } from "express"
 import { User } from "../../../../domain/models/entities/User"
 import { IAuthentication } from "../../../../domain/use-cases/authentication/authentication"
 import { ok, serverError, unauthorized } from "../../../helpers/http-helper"
-import { Controller } from "../../../protocols/controller"
-import { HttpResponse } from "../../../protocols/http"
+import { HttpResponse } from "../../../protocols/http/http"
+import { HttpController } from "../../../protocols/http/http-controller"
 
-export class LoginController implements Controller {
+export class LoginController implements HttpController {
   constructor(private readonly useAuthentication: IAuthentication) {}
   async handle(request: Request<any, any, LoginController.Request>, response: Response): Promise<HttpResponse<any>> {
     try {

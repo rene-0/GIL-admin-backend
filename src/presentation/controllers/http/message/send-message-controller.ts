@@ -1,11 +1,11 @@
 import { Request } from "express"
 import { ISendMessage } from "../../../../domain/use-cases/message/send-message"
 import { badRequest, ok, serverError } from "../../../helpers/http-helper"
-import { Controller } from "../../../protocols/controller"
-import { HttpResponse } from "../../../protocols/http"
+import { HttpResponse } from "../../../protocols/http/http"
+import { HttpController } from "../../../protocols/http/http-controller"
 import { ISchemaValidator } from "../../../validation/schema-validator"
 
-export class SendMessageController implements Controller {
+export class SendMessageController implements HttpController {
   constructor(
     private readonly sendMessage: ISendMessage,
     private readonly validator: ISchemaValidator,

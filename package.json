@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
-    "dev": "ts-node-dev --respawn src/main/server.ts",
+    "dev": "ts-node-dev --respawn --transpile-only src/main/server.ts",
     "migrate": "npm run build && sequelize db:migrate",
     "build": "rimraf dist && tsc",
     "reinstall": "rimraf node_modules && rimraf package-lock.json && npm i"
@@ -25,7 +25,8 @@
     "jsonwebtoken": "^9.0.3",
     "pg": "^8.18.0",
     "pg-hstore": "^2.3.4",
-    "sequelize": "^6.37.7"
+    "sequelize": "^6.37.7",
+    "socket.io": "^4.8.3"
   },
   "devDependencies": {
     "@types/cookie-parser": "^1.4.10",

@@ -1,10 +1,10 @@
 import { Request } from "express"
 import { IWhatsappMessageReceiver } from "../../../../domain/use-cases/whatsapp/WhatsappMessageReceiver"
 import { ok, serverError } from "../../../helpers/http-helper"
-import { Controller } from "../../../protocols/controller"
-import { HttpResponse } from "../../../protocols/http"
+import { HttpResponse } from "../../../protocols/http/http"
+import { HttpController } from "../../../protocols/http/http-controller"
 
-export class WhatsappWebhookController implements Controller {
+export class WhatsappWebhookController implements HttpController {
   constructor(private readonly whatsappMessageReceiver: IWhatsappMessageReceiver) {}
 
   async handle(request: WhatsappWebhookController.HttpRequest): Promise<HttpResponse<any>> {

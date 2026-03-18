@@ -4,12 +4,15 @@ dotenv.config()
 
 import http from "http"
 import { SequelizeHelper } from "../infrastructure/db/postgres/helpers/sequelize-helper"
+import { SocketIoHelper } from "../presentation/helpers/SocketIoHelpper"
 
 const port = process.env.SERVER_PORT
 SequelizeHelper.connect()
   .then(async () => {
-    const app = (await import("./config/app")).default
+    const app = (await import("./config/express/app")).default
     const httpServer = http.createServer(app)
+    SocketIoHelper.createInstance(httpServer)
+    ;(await import("./config/web-socket/config")).default(SocketIoHelper.instance.io)
     httpServer.listen(port)
     console.log(`Server running at http://localhost:${port}`)
   })
