@@ -1,6 +1,7 @@
 import { Request } from "express"
 import { IWhatsappMessageReceiver } from "../../../../domain/use-cases/whatsapp/WhatsappMessageReceiver"
 import { ok, serverError } from "../../../helpers/http-helper"
+import { SocketIoHelper } from "../../../helpers/SocketIoHelpper"
 import { HttpResponse } from "../../../protocols/http/http"
 import { HttpController } from "../../../protocols/http/http-controller"
 
@@ -10,7 +11,14 @@ export class WhatsappWebhookController implements HttpController {
   async handle(request: WhatsappWebhookController.HttpRequest): Promise<HttpResponse<any>> {
     try {
       if ("messages" in request.body.entry[0].changes[0].value) {
-        await this.whatsappMessageReceiver.receiveMessage(request.body.entry[0].changes[0].value.messages)
+        const messages = await this.whatsappMessageReceiver.receiveMessage(
+          request.body.entry[0].changes[0].value.messages.map((message) => ({
+            ...message,
+            contactName: request.body.entry[0].changes[0].value.contacts?.[0]?.profile?.name,
+          })),
+        )
+        console.log("Received WhatsApp status update:", JSON.stringify(request.body.entry[0].changes[0].value.messages, null, 2))
+        messages.map((message) => SocketIoHelper.instance.io.emit("new-message", message))
       }
 
       if ("statuses" in request.body.entry[0].changes[0].value) {

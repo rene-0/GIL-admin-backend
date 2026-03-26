@@ -1,3 +1,5 @@
+import { Message as ReturnMessage } from "../../models/entities/Message"
+
 export interface IWhatsappMessageReceiver {
   receiveMessage: (request: IWhatsappMessageReceiver.Request) => Promise<IWhatsappMessageReceiver.Response>
 }
@@ -6,6 +8,7 @@ export namespace IWhatsappMessageReceiver {
   export type Request = Message[]
 
   type Message = {
+    contactName: string
     from: string
     id: string
     timestamp: string
@@ -121,5 +124,5 @@ export namespace IWhatsappMessageReceiver {
     type: "unsupported"
   }
 
-  export type Response = void
+  export type Response = ReturnMessage[]
 }

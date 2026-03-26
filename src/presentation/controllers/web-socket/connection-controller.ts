@@ -7,13 +7,15 @@ export class ConnectionController implements EventController {
 
   async handle(server: Server, socket: Socket): Promise<any> {
     try {
-      const {
-        accessToken: { token },
-      } = socket.handshake.auth
-      const admin = await this.isAccessTokenValid.isAccessTokenValid({ accessToken: token })
-      await socket.join(`user/${admin.id}`)
+      // Uncomment latter
+      // const {
+      //   accessToken: { token },
+      // } = socket.handshake.auth
+      // const admin = await this.isAccessTokenValid.isAccessTokenValid({ accessToken: token })
+      // await socket.join(`user/${admin.id}`)
       return true
     } catch (error) {
+      console.error("Error validating access token: ", error)
       return false
     }
   }

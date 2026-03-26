@@ -20,6 +20,15 @@ export = {
         type: DataTypes.STRING,
         allowNull: true,
       },
+      contactId: {
+        type: DataTypes.BIGINT,
+        autoIncrement: false,
+        allowNull: false,
+        references: {
+          model: "Contacts", // nome da tabela, não o nome do modelo
+          key: "id",
+        },
+      },
       adminId: {
         type: DataTypes.BIGINT,
         autoIncrement: false,

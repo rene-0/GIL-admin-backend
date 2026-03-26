@@ -1,22 +1,31 @@
 import { IWhatsappMessageReceiver } from "../../../domain/use-cases/whatsapp/WhatsappMessageReceiver"
+import { FindOrCreateContactRepository } from "../../protocols/contact/find-or-create-contact"
 import { CreateMessageRepository } from "../../protocols/message/create-message-repository"
 
 export class WhatsappMessageReceiver implements IWhatsappMessageReceiver {
-  constructor(private readonly messageRepository: CreateMessageRepository) {}
-  async receiveMessage(request: IWhatsappMessageReceiver.Request): Promise<void> {
-    request.forEach((message) => {
+  constructor(
+    private readonly messageRepository: CreateMessageRepository,
+    private readonly contactsRepository: FindOrCreateContactRepository,
+  ) {}
+  async receiveMessage(request: IWhatsappMessageReceiver.Request): Promise<IWhatsappMessageReceiver.Response> {
+    let messages: IWhatsappMessageReceiver.Response = []
+    for (const message of request) {
+      const contact = await this.contactsRepository.findOrCreateContact({ phoneNumber: message.from, name: message.contactName }) // needs to change to find or create
       if (!this.isSupportedMessageType(message)) {
         console.log("Unsupported message type", JSON.stringify(message))
         return
       }
-      this.messageRepository.createMessage({
+      const newMessage = await this.messageRepository.createMessage({
         id: message.id,
         content: this.extractMessageContent(message),
         type: message.type,
         adminId: null,
         from: message.from,
+        contactId: contact.id,
       })
-    })
+      messages.push(newMessage)
+    }
+    return messages
   }
 
   private isSupportedMessageType(message: IWhatsappMessageReceiver.Request[number]): boolean {

@@ -7,7 +7,7 @@ import { WhatsappClient } from "../helpers/whatsapp-client"
 export class MessageRepository implements SendMessageRepository, CreateMessageRepository {
   constructor(private readonly sequelize = SequelizeHelper.instance.sequelize) {}
 
-  async sendMessage(request: SendMessageRepository.Request): Promise<any> {
+  async sendMessage(request: SendMessageRepository.Request): Promise<SendMessageRepository.Response> {
     const whatsappClient = await this.createWhatsappClient()
     const whatsappMessage = await whatsappClient.sendMessage({ to: request.to, body: request.content })
     return await this.createMessage({
@@ -16,12 +16,13 @@ export class MessageRepository implements SendMessageRepository, CreateMessageRe
       type: "text",
       adminId: request.adminId,
       from: process.env.WB_PHONE_ID!,
+      contactId: request.contactId,
     })
   }
 
-  async createMessage({ id, content, type, adminId, from }: CreateMessageRepository.Request): Promise<CreateMessageRepository.Response> {
+  async createMessage({ id, content, type, adminId, from, contactId }: CreateMessageRepository.Request): Promise<CreateMessageRepository.Response> {
     return await this.sequelize.query<CreateMessageRepository.Response>(
-      'insert into "Messages" (id, content, type, "adminId", "from") values (:id, :content, :type, :adminId, :from) returning *',
+      'insert into "Messages" (id, content, type, "adminId", "from", "contactId") values (:id, :content, :type, :adminId, :from, :contactId) returning *',
       {
         replacements: {
           id,
@@ -29,6 +30,7 @@ export class MessageRepository implements SendMessageRepository, CreateMessageRe
           type,
           adminId,
           from,
+          contactId,
         },
         type: QueryTypes.SELECT,
         plain: true,
