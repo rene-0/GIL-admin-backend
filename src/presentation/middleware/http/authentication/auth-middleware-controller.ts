@@ -4,13 +4,13 @@ import { ok, serverError, unauthorized } from "../../../helpers/http-helper"
 import { HttpResponse } from "../../../protocols/http/http"
 import { Middleware } from "../../../protocols/http/middleware"
 
-export class AuthMiddleware implements Middleware {
+export class AuthMiddlewareController implements Middleware {
   constructor(
     private readonly doesAccountExists: IDoesAccountExists,
     private readonly isAccessTokenValid: IIsAccessTokenValid,
   ) {}
 
-  async handle(httpRequest: AuthMiddleware.Request): Promise<HttpResponse<any>> {
+  async handle(httpRequest: AuthMiddlewareController.Request): Promise<HttpResponse<any>> {
     try {
       const { accessToken } = httpRequest
 
@@ -36,7 +36,7 @@ export class AuthMiddleware implements Middleware {
   }
 }
 
-export namespace AuthMiddleware {
+export namespace AuthMiddlewareController {
   export type Request = {
     accessToken: string
   }

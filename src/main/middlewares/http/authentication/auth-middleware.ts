@@ -1,4 +1,4 @@
 import { adaptMiddleware } from "../../../adapters/express/express-middleware-adapter"
-import { makeAuthMiddleware } from "../../../factories/middleware/http/authentication/auth-middleware-factory"
+import { makeAuthMiddlewareController } from "../../../factories/middleware/http/authentication/auth-middleware-controller-factory"
 
-export const isAuth = adaptMiddleware(makeAuthMiddleware())
+export const isAuth = adaptMiddleware(makeAuthMiddlewareController())
