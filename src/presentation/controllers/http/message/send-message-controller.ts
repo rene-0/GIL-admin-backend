@@ -1,6 +1,8 @@
 import { Request } from "express"
+import { Message } from "../../../../domain/models/entities/Message"
 import { ISendMessage } from "../../../../domain/use-cases/message/send-message"
 import { badRequest, ok, serverError } from "../../../helpers/http-helper"
+import { SocketIoHelper } from "../../../helpers/SocketIoHelper"
 import { HttpResponse } from "../../../protocols/http/http"
 import { HttpController } from "../../../protocols/http/http-controller"
 import { ISchemaValidator } from "../../../validation/schema-validator"
@@ -11,7 +13,7 @@ export class SendMessageController implements HttpController {
     private readonly validator: ISchemaValidator,
   ) {}
 
-  async handle(request: SendMessageController.HttpRequest): Promise<HttpResponse<any>> {
+  async handle(request: SendMessageController.HttpRequest): Promise<HttpResponse<SendMessageController.Response>> {
     try {
       const { content, contactId } = request.body
       const adminId = request.admin?.id
@@ -26,6 +28,7 @@ export class SendMessageController implements HttpController {
         adminId,
         contactId,
       })
+      SocketIoHelper.instance.io.emit("new-message", message)
 
       return ok(message)
     } catch (error) {
@@ -48,12 +51,8 @@ export namespace SendMessageController {
     contactId: string
   }
 
-  export type Response = {
-    id: string
-    content: string
-    userId: string
-    contactId: string
-    createdAt: Date
-    updatedAt: Date
+  export type Response = Message & {
+    sender: "agent"
+    type: "text"
   }
 }

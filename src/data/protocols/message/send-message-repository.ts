@@ -1,5 +1,3 @@
-import { Message } from "../../../domain/models/entities/Message"
-
 export interface SendMessageRepository {
   sendMessage(request: SendMessageRepository.Request): Promise<SendMessageRepository.Response>
 }
@@ -12,5 +10,14 @@ export namespace SendMessageRepository {
     to: string
   }
 
-  export type Response = Message
+  export type Response = {
+    id: string
+    content: string
+    type: string
+    adminId: string
+    from: string
+    contactId: string
+    createdAt: string
+    updatedAt: string
+  }
 }

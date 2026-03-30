@@ -4,7 +4,7 @@ dotenv.config()
 
 import http from "http"
 import { SequelizeHelper } from "../infrastructure/db/postgres/helpers/sequelize-helper"
-import { SocketIoHelper } from "../presentation/helpers/SocketIoHelpper"
+import { SocketIoHelper } from "../presentation/helpers/SocketIoHelper"
 
 const port = process.env.SERVER_PORT
 SequelizeHelper.connect()

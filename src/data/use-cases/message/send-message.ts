@@ -11,11 +11,13 @@ export class SendMessage implements ISendMessage {
   async sendMessage(request: ISendMessage.Request): Promise<ISendMessage.Response> {
     const contact = await this.findContactById.findContactById({ id: request.contactId })
 
-    return await this.sendMessageRepository.sendMessage({
+    const message = await this.sendMessageRepository.sendMessage({
       content: request.content,
       adminId: request.adminId,
       contactId: request.contactId,
       to: contact.phoneNumber,
     })
+
+    return { ...message, sender: "agent", type: "text" }
   }
 }

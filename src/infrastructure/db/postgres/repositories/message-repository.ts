@@ -1,11 +1,21 @@
 import { QueryTypes } from "sequelize"
 import { CreateMessageRepository } from "../../../../data/protocols/message/create-message-repository"
+import { FindContactMessagesRepository } from "../../../../data/protocols/message/find-contact-messages-repository"
 import { SendMessageRepository } from "../../../../data/protocols/message/send-message-repository"
 import { SequelizeHelper } from "../helpers/sequelize-helper"
 import { WhatsappClient } from "../helpers/whatsapp-client"
 
-export class MessageRepository implements SendMessageRepository, CreateMessageRepository {
+export class MessageRepository implements SendMessageRepository, CreateMessageRepository, FindContactMessagesRepository {
   constructor(private readonly sequelize = SequelizeHelper.instance.sequelize) {}
+  async findContactMessages(request: FindContactMessagesRepository.Request): Promise<FindContactMessagesRepository.Response> {
+    return await this.sequelize.query<FindContactMessagesRepository.Response[0]>(
+      'select * from "Messages" where "contactId" = :contactId order by created_at asc',
+      {
+        replacements: { contactId: request.contactId },
+        type: QueryTypes.SELECT,
+      },
+    )
+  }
 
   async sendMessage(request: SendMessageRepository.Request): Promise<SendMessageRepository.Response> {
     const whatsappClient = await this.createWhatsappClient()
