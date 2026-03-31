@@ -9,7 +9,18 @@ export class MessageRepository implements SendMessageRepository, CreateMessageRe
   constructor(private readonly sequelize = SequelizeHelper.instance.sequelize) {}
   async findContactMessages(request: FindContactMessagesRepository.Request): Promise<FindContactMessagesRepository.Response> {
     return await this.sequelize.query<FindContactMessagesRepository.Response[0]>(
-      'select * from "Messages" where "contactId" = :contactId order by created_at asc',
+      `select
+          id,
+          content,
+          type,
+          "from",
+          "contactId",
+          "adminId",
+          "createdAt",
+          "updatedAt"
+        from "Messages"
+        where "contactId" = :contactId
+        order by "createdAt" asc`,
       {
         replacements: { contactId: request.contactId },
         type: QueryTypes.SELECT,

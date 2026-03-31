@@ -1,0 +1,20 @@
+export interface FindContactMessagesRepository {
+  findContactMessages(request: FindContactMessagesRepository.Request): Promise<FindContactMessagesRepository.Response>
+}
+
+export namespace FindContactMessagesRepository {
+  export type Request = {
+    contactId: string
+  }
+
+  export type Response = Array<{
+    id: string
+    content: string
+    type: string
+    from: string
+    contactId: string
+    adminId: string
+    createdAt: string
+    updatedAt: string
+  }>
+}
