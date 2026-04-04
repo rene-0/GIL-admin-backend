@@ -1,8 +1,8 @@
-import { DataTypes, QueryInterface } from 'sequelize'
+import { DataTypes, QueryInterface, Sequelize } from "sequelize"
 
 export = {
   up: async (queryInterface: QueryInterface) => {
-    await queryInterface.createTable('OrderProducts', {
+    await queryInterface.createTable("OrderProducts", {
       id: {
         type: DataTypes.BIGINT,
         autoIncrement: true,
@@ -14,8 +14,8 @@ export = {
         autoIncrement: true,
         allowNull: false,
         references: {
-          model: 'Orders', // nome da tabela, não o nome do modelo
-          key: 'id',
+          model: "Orders", // nome da tabela, não o nome do modelo
+          key: "id",
         },
       },
       productId: {
@@ -23,8 +23,8 @@ export = {
         autoIncrement: true,
         allowNull: false,
         references: {
-          model: 'Products', // nome da tabela, não o nome do modelo
-          key: 'id',
+          model: "Products", // nome da tabela, não o nome do modelo
+          key: "id",
         },
       },
       quantity: {
@@ -34,17 +34,17 @@ export = {
       createdAt: {
         type: DataTypes.DATE,
         allowNull: false,
-        defaultValue: new Date(),
+        defaultValue: Sequelize.literal("CURRENT_TIMESTAMP"),
       },
       updatedAt: {
         type: DataTypes.DATE,
         allowNull: false,
-        defaultValue: new Date(),
+        defaultValue: Sequelize.literal("CURRENT_TIMESTAMP"),
       },
     })
   },
 
   down: async (queryInterface: QueryInterface) => {
-    await queryInterface.dropTable('OrderProducts')
+    await queryInterface.dropTable("OrderProducts")
   },
 }
