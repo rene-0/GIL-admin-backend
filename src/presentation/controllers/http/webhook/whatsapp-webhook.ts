@@ -1,5 +1,5 @@
 import { Request } from "express"
-import { IWhatsappMessageReceiver } from "../../../../domain/use-cases/whatsapp/WhatsappMessageReceiver"
+import { IWhatsappMessageReceiver } from "../../../../domain/use-cases/whatsapp/whatsapp-message-receiver"
 import { ok, serverError } from "../../../helpers/http-helper"
 import { SocketIoHelper } from "../../../helpers/SocketIoHelper"
 import { HttpResponse } from "../../../protocols/http/http"

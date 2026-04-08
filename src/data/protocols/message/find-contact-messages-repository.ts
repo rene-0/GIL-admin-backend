@@ -5,6 +5,8 @@ export interface FindContactMessagesRepository {
 export namespace FindContactMessagesRepository {
   export type Request = {
     contactId: string
+    offset?: number
+    limit?: number
   }
 
   export type Response = Array<{

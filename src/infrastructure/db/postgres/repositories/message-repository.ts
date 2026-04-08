@@ -8,6 +8,9 @@ import { WhatsappClient } from "../helpers/whatsapp-client"
 export class MessageRepository implements SendMessageRepository, CreateMessageRepository, FindContactMessagesRepository {
   constructor(private readonly sequelize = SequelizeHelper.instance.sequelize) {}
   async findContactMessages(request: FindContactMessagesRepository.Request): Promise<FindContactMessagesRepository.Response> {
+    const offset = request.offset && request.offset >= 0 ? request.offset : 0
+    const limit = request.limit && request.limit > 0 ? request.limit : 20
+
     return await this.sequelize.query<FindContactMessagesRepository.Response[0]>(
       `select
           id,
@@ -20,9 +23,15 @@ export class MessageRepository implements SendMessageRepository, CreateMessageRe
           "updatedAt"
         from "Messages"
         where "contactId" = :contactId
-        order by "createdAt" asc`,
+        ORDER BY "createdAt" DESC, "id" DESC
+        limit :limit
+        offset :offset`,
       {
-        replacements: { contactId: request.contactId },
+        replacements: {
+          contactId: request.contactId,
+          limit,
+          offset,
+        },
         type: QueryTypes.SELECT,
       },
     )

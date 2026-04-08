@@ -14,5 +14,5 @@ export namespace FindOrCreateContactRepository {
     phoneNumber: string
     createdAt: Date
     updatedAt: Date
-  } | null
+  }
 }

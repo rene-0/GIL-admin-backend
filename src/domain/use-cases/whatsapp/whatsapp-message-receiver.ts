@@ -124,5 +124,5 @@ export namespace IWhatsappMessageReceiver {
     type: "unsupported"
   }
 
-  export type Response = ReturnMessage[]
+  export type Response = ReturnMessage[] | undefined
 }

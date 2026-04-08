@@ -7,7 +7,7 @@ export namespace CreateMessageRepository {
     id: string
     content: string
     type: string
-    adminId: string
+    adminId: string | null
     from: string
     contactId: string
   }

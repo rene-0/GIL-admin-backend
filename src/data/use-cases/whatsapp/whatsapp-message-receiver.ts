@@ -1,4 +1,4 @@
-import { IWhatsappMessageReceiver } from "../../../domain/use-cases/whatsapp/WhatsappMessageReceiver"
+import { IWhatsappMessageReceiver } from "../../../domain/use-cases/whatsapp/whatsapp-message-receiver"
 import { FindOrCreateContactRepository } from "../../protocols/contact/find-or-create-contact"
 import { CreateMessageRepository } from "../../protocols/message/create-message-repository"
 
@@ -23,7 +23,7 @@ export class WhatsappMessageReceiver implements IWhatsappMessageReceiver {
         from: message.from,
         contactId: contact.id,
       })
-      messages.push(newMessage)
+      messages.push({ ...newMessage, sender: "customer" })
     }
     return messages
   }
