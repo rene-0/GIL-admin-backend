@@ -2,7 +2,7 @@ import { Dialect, Sequelize } from "sequelize"
 
 export class SequelizeHelper {
   static instance: SequelizeHelper
-  sequelize?: Sequelize
+  sequelize!: Sequelize
 
   private constructor(
     private readonly dialect: Dialect = "postgres",

@@ -1,7 +1,7 @@
 import { Ingredient } from "../../../domain/models/entities/Ingredient"
 import { Product } from "../../../domain/models/entities/Product"
 import { IGetProducts } from "../../../domain/use-cases/product/get-products"
-import { GetProductsRepository } from "../../protocols/product/get-products-respository"
+import { GetProductsRepository } from "../../protocols/product/get-products-repository"
 
 export class GetProducts implements IGetProducts {
   constructor(private readonly productRepository: GetProductsRepository) {}

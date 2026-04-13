@@ -1,5 +1,5 @@
-import { Date } from '../value-objects/Date'
-import { Ingredient } from './Ingredient'
+import { Date } from "../value-objects/Date"
+import { Ingredient } from "./Ingredient"
 
 export class Product {
   private readonly _createdAt: Date
@@ -10,7 +10,7 @@ export class Product {
     private readonly _price: number,
     private readonly _ingredients: Ingredient[],
     _createdAtString: string,
-    _updatedAtString: string
+    _updatedAtString: string,
   ) {
     this._createdAt = new Date(_createdAtString)
     this._updatedAt = new Date(_updatedAtString)
@@ -35,7 +35,6 @@ export class Product {
   }
 
   toJson() {
-    console.log('this.ingredients', this.ingredients)
     return {
       id: this.id,
       name: this.name,
