@@ -5,19 +5,24 @@ import { GetProductsRepository } from "../../protocols/product/get-products-repo
 
 export class GetProducts implements IGetProducts {
   constructor(private readonly productRepository: GetProductsRepository) {}
-  async getProducts(): Promise<IGetProducts.Response> {
-    const products = await this.productRepository.getProducts()
+  async getProducts({ offset, limit }: IGetProducts.Request): Promise<IGetProducts.Response> {
+    const result = await this.productRepository.getProducts({ offset, limit })
 
-    return products.map(
-      (product) =>
-        new Product(
-          product.id,
-          product.name,
-          product.price,
-          product.ingredients.map((ingredient) => new Ingredient(ingredient.id, ingredient.name, ingredient.createdAt, ingredient.updatedAt)),
-          product.createdAt,
-          product.updatedAt,
-        ),
-    )
+    return {
+      data: result.data.map(
+        (product) =>
+          new Product(
+            product.id,
+            product.name,
+            product.price,
+            product.ingredients.map((ingredient) => new Ingredient(ingredient.id, ingredient.name, ingredient.createdAt, ingredient.updatedAt)),
+            product.createdAt,
+            product.updatedAt,
+          ),
+      ),
+      total: result.total,
+      offset: result.offset,
+      limit: result.limit,
+    }
   }
 }

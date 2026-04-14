@@ -17,8 +17,18 @@ export class ProductRepository
     AddProductIngredientRepository
 {
   constructor(private readonly sequelize = SequelizeHelper.instance.sequelize) {}
-  async getProducts(): Promise<GetProductsRepository.Response> {
-    const sql = `
+  async getProducts(request: GetProductsRepository.Request): Promise<GetProductsRepository.Response> {
+    const countSql = `
+      select count(distinct p.id) as total
+      from "Products" p
+    `
+    const countResult = await this.sequelize.query<{ total: number }>(countSql, {
+      type: QueryTypes.SELECT,
+      plain: true,
+    })
+
+    const products = await this.sequelize.query<GetProductsRepository.QueryResponse>(
+      `
       select
         p.id,
         p.name,
@@ -29,20 +39,33 @@ export class ProductRepository
         i."updatedAt" as "ingredient.updatedAt",
         p."createdAt",
         p."updatedAt"
-      from "Products" p
-      inner join "ProductIngredients" pi on (pi."productId" = p.id)
-      inner join "Ingredients" i on (i.id = pi."ingredientId")
-    `
-    const products = await this.sequelize.query<GetProductsRepository.QueryResponse>(sql, {
-      type: QueryTypes.SELECT,
-      nest: true,
-    })
+      from (
+        select *
+        from "Products"
+        order by id
+        limit :limit offset :offset
+      ) p
+      left join "ProductIngredients" pi on pi."productId" = p.id
+      left join "Ingredients" i on i.id = pi."ingredientId"
+      order by p.id
+    `,
+      {
+        replacements: { limit: request.limit, offset: request.offset },
+        type: QueryTypes.SELECT,
+        nest: true,
+      },
+    )
 
     if (!products || !Array.isArray(products) || products.length === 0) {
-      return []
+      return {
+        data: [],
+        total: countResult?.total || 0,
+        offset: request.offset,
+        limit: request.limit,
+      }
     }
 
-    const productsMap = new Map<string, GetProductsRepository.Response[number]>()
+    const productsMap = new Map<string, GetProductsRepository.Response["data"][number]>()
     for (const row of products) {
       const productId = row.id
       if (!productsMap.has(productId)) {
@@ -55,15 +78,22 @@ export class ProductRepository
           updatedAt: row.updatedAt,
         })
       }
-      productsMap.get(productId).ingredients.push({
-        id: row.ingredient.id,
-        name: row.ingredient.name,
-        createdAt: row.ingredient.createdAt,
-        updatedAt: row.ingredient.updatedAt,
-      })
+      if (row.ingredient.id) {
+        productsMap.get(productId).ingredients.push({
+          id: row.ingredient.id,
+          name: row.ingredient.name,
+          createdAt: row.ingredient.createdAt,
+          updatedAt: row.ingredient.updatedAt,
+        })
+      }
     }
 
-    return Array.from(productsMap.values())
+    return {
+      data: Array.from(productsMap.values()),
+      total: countResult?.total || 0,
+      offset: request.offset,
+      limit: request.limit,
+    }
   }
 
   async getProduct(request: GetProductRepository.Request): Promise<GetProductRepository.Response> {
@@ -79,8 +109,8 @@ export class ProductRepository
         p."createdAt",
         p."updatedAt"
       from "Products" p
-      inner join "ProductIngredients" pi on (pi."productId" = p.id)
-      inner join "Ingredients" i on (i.id = pi."ingredientId")
+      left join "ProductIngredients" pi on (pi."productId" = p.id)
+      left join "Ingredients" i on (i.id = pi."ingredientId")
       where p.id = :productId
     `
     const queryProduct = await this.sequelize.query<GetProductRepository.QueryResponse>(sql, {
@@ -103,12 +133,14 @@ export class ProductRepository
     }
 
     queryProduct.forEach((row) => {
-      product.ingredients.push({
-        id: row.ingredient.id,
-        name: row.ingredient.name,
-        createdAt: row.ingredient.createdAt,
-        updatedAt: row.ingredient.updatedAt,
-      })
+      if (row.ingredient.id) {
+        product.ingredients.push({
+          id: row.ingredient.id,
+          name: row.ingredient.name,
+          createdAt: row.ingredient.createdAt,
+          updatedAt: row.ingredient.updatedAt,
+        })
+      }
     })
 
     return product

@@ -6,7 +6,7 @@ export interface GetProductRepository {
 
 export namespace GetProductRepository {
   export type Request = {
-    productId: number | string
+    productId: string
   }
 
   type Ingredient = {

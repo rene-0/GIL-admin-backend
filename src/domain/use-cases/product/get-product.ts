@@ -1,4 +1,4 @@
-import { Product } from '../../models/entities/Product'
+import { Product } from "../../models/entities/Product"
 
 export interface IGetProduct {
   getProduct: (request: IGetProduct.Request) => Promise<IGetProduct.Response>
@@ -6,7 +6,7 @@ export interface IGetProduct {
 
 export namespace IGetProduct {
   export type Request = {
-    id: number
+    id: string
   }
 
   export type Response = Product | null

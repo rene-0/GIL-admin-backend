@@ -1,11 +1,14 @@
-import { Product } from '../../../domain/models/entities/Product'
+import { Product } from "../../../domain/models/entities/Product"
 
 export interface GetProductsRepository {
-  getProducts: () => Promise<GetProductsRepository.Response>
+  getProducts: (request: GetProductsRepository.Request) => Promise<GetProductsRepository.Response>
 }
 
 export namespace GetProductsRepository {
-  export type Request = {}
+  export type Request = {
+    offset: number
+    limit: number
+  }
 
   export type QueryResponse = {
     id: string
@@ -18,8 +21,8 @@ export namespace GetProductsRepository {
 
   type ProductResponse = {
     id: string
-    name: Product['name']
-    price: Product['price']
+    name: Product["name"]
+    price: Product["price"]
     ingredients: Ingredient[]
     createdAt: string
     updatedAt: string
@@ -32,5 +35,10 @@ export namespace GetProductsRepository {
     updatedAt: string
   }
 
-  export type Response = ProductResponse[]
+  export type Response = {
+    data: ProductResponse[]
+    total: number
+    offset: number
+    limit: number
+  }
 }

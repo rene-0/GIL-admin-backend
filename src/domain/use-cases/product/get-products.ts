@@ -1,9 +1,19 @@
-import { Product } from '../../models/entities/Product'
+import { Product } from "../../models/entities/Product"
 
 export interface IGetProducts {
-  getProducts: () => Promise<IGetProducts.Response>
+  getProducts: (request: IGetProducts.Request) => Promise<IGetProducts.Response>
 }
 
 export namespace IGetProducts {
-  export type Response = Product[]
+  export type Request = {
+    offset: number
+    limit: number
+  }
+
+  export type Response = {
+    data: Product[]
+    total: number
+    offset: number
+    limit: number
+  }
 }
