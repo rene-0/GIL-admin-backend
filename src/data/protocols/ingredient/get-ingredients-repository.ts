@@ -1,16 +1,24 @@
 export interface GetIngredientsRepository {
-  getIngredients: () => Promise<GetIngredientsRepository.Response>
+  getIngredients: (request: GetIngredientsRepository.Request) => Promise<GetIngredientsRepository.Response>
 }
 
 export namespace GetIngredientsRepository {
-  export type Request = {}
+  export type Request = {
+    offset: number
+    limit: number
+  }
 
-  export type IngredientRow = {
+  export type Ingredient = {
     id: string
     name: string
     createdAt: string
     updatedAt: string
   }
 
-  export type Response = IngredientRow[]
+  export type Response = {
+    data: Ingredient[]
+    total: number
+    offset: number
+    limit: number
+  }
 }

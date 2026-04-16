@@ -12,5 +12,5 @@ export namespace GetIngredientRepository {
     name: string
     createdAt: string
     updatedAt: string
-  } | null
+  }
 }

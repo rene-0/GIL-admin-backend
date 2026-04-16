@@ -5,8 +5,14 @@ import { GetIngredientsRepository } from "../../protocols/ingredient/get-ingredi
 export class GetIngredients implements IGetIngredients {
   constructor(private readonly getIngredientsRepository: GetIngredientsRepository) {}
 
-  async getIngredients(): Promise<IGetIngredients.Response> {
-    const ingredients = await this.getIngredientsRepository.getIngredients()
-    return ingredients.map((ingredient) => new Ingredient(ingredient.id, ingredient.name, ingredient.createdAt, ingredient.updatedAt))
+  async getIngredients({ offset, limit }: IGetIngredients.Request): Promise<IGetIngredients.Response> {
+    const result = await this.getIngredientsRepository.getIngredients({ offset, limit })
+
+    return {
+      data: result.data.map((ingredient) => new Ingredient(ingredient.id, ingredient.name, ingredient.createdAt, ingredient.updatedAt)),
+      total: result.total,
+      offset: result.offset,
+      limit: result.limit,
+    }
   }
 }

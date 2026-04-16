@@ -13,5 +13,5 @@ export namespace UpdateIngredientRepository {
     name: string
     createdAt: string
     updatedAt: string
-  } | null
+  }
 }

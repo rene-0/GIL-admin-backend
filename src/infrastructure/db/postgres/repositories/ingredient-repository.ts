@@ -12,74 +12,101 @@ export class IngredientRepository
   constructor(private readonly sequelize = SequelizeHelper.instance.sequelize) {}
 
   async createIngredient(request: CreateIngredientRepository.Request): Promise<CreateIngredientRepository.Response> {
-    const sql = `
+    const ingredient = await this.sequelize.query<CreateIngredientRepository.Response>(
+      `
       insert into "Ingredients" (name, "createdAt", "updatedAt")
       values (:name, NOW(), NOW())
       returning id, name, "createdAt", "updatedAt"
-    `
-    const ingredient = (await this.sequelize!.query<any>(sql, {
-      replacements: { name: request.name },
-      type: QueryTypes.SELECT,
-      plain: true,
-    } as any)) as CreateIngredientRepository.Response
+    `,
+      {
+        replacements: { name: request.name },
+        type: QueryTypes.SELECT,
+        plain: true,
+      },
+    )
 
     return ingredient
   }
 
-  async getIngredients(): Promise<GetIngredientsRepository.Response> {
-    const sql = `
+  async getIngredients({ offset, limit }: GetIngredientsRepository.Request): Promise<GetIngredientsRepository.Response> {
+    const [countResult] = await this.sequelize.query<{ total: number }>(
+      `
+      select count(*) as total
+      from "Ingredients"
+    `,
+      {
+        type: QueryTypes.SELECT,
+      },
+    )
+
+    const ingredients = await this.sequelize.query<GetIngredientsRepository.IngredientRow>(
+      `
       select id, name, "createdAt", "updatedAt"
       from "Ingredients"
-      order by name
-    `
-    const ingredients = await this.sequelize!.query<GetIngredientsRepository.IngredientRow>(sql, {
-      type: QueryTypes.SELECT,
-    })
+      order by "createdAt" desc
+      limit :limit offset :offset
+    `,
+      {
+        replacements: { limit, offset },
+        type: QueryTypes.SELECT,
+      },
+    )
 
-    return ingredients
+    return {
+      data: ingredients,
+      total: Number(countResult.total),
+      offset,
+      limit,
+    }
   }
 
   async getIngredient(request: GetIngredientRepository.Request): Promise<GetIngredientRepository.Response> {
-    const sql = `
+    const ingredient = await this.sequelize.query<GetIngredientRepository.Response>(
+      `
       select id, name, "createdAt", "updatedAt"
       from "Ingredients"
       where id = :id
-    `
-    const ingredient = (await this.sequelize!.query<any>(sql, {
-      replacements: { id: request.id },
-      type: QueryTypes.SELECT,
-      plain: true,
-    } as any)) as GetIngredientRepository.Response
+    `,
+      {
+        replacements: { id: request.id },
+        type: QueryTypes.SELECT,
+        plain: true,
+      },
+    )
 
-    return ingredient || null
+    return ingredient
   }
 
   async updateIngredient(request: UpdateIngredientRepository.Request): Promise<UpdateIngredientRepository.Response> {
-    const sql = `
+    const ingredient = await this.sequelize.query<UpdateIngredientRepository.Response>(
+      `
       update "Ingredients"
       set name = :name,
           "updatedAt" = NOW()
       where id = :id
       returning id, name, "createdAt", "updatedAt"
-    `
-    const ingredient = (await this.sequelize!.query<any>(sql, {
-      replacements: { id: request.id, name: request.name },
-      type: QueryTypes.SELECT,
-      plain: true,
-    } as any)) as UpdateIngredientRepository.Response
+    `,
+      {
+        replacements: { id: request.id, name: request.name },
+        type: QueryTypes.SELECT,
+        plain: true,
+      },
+    )
 
-    return ingredient || null
+    return ingredient
   }
 
   async deleteIngredient(request: DeleteIngredientRepository.Request): Promise<DeleteIngredientRepository.Response> {
-    const sql = `
+    const result = await this.sequelize.query(
+      `
       delete from "Ingredients"
       where id = :id
-    `
-    const result = await this.sequelize!.query(sql, {
-      replacements: { id: request.id },
-      type: QueryTypes.DELETE,
-    })
+    `,
+      {
+        replacements: { id: request.id },
+        type: QueryTypes.DELETE,
+      },
+    )
 
     return Array.isArray(result) && result[1] > 0
   }
