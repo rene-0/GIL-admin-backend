@@ -42,13 +42,13 @@ export class ProductRepository
       from (
         select *
         from "Products"
-        order by id
+        order by "createdAt" desc
         limit :limit offset :offset
       ) p
       left join "ProductIngredients" pi on pi."productId" = p.id
       left join "Ingredients" i on i.id = pi."ingredientId"
-      order by p.id
-    `,
+	    order by p."createdAt" desc
+    `, // Order by has to match the order in the subquery to ensure correct pagination when joining with ingredients
       {
         replacements: { limit: request.limit, offset: request.offset },
         type: QueryTypes.SELECT,
