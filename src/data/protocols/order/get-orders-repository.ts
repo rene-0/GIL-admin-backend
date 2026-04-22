@@ -1,67 +1,71 @@
-import { Order } from '../../../domain/models/entities/Order'
-import { Product } from '../../../domain/models/entities/Product'
-import { User } from '../../../domain/models/entities/User'
+import { Admin } from "../../../domain/models/entities/Admin"
+import { User } from "../../../domain/models/entities/User"
 
 export interface GetOrdersRepository {
-  getOrders: (request: GetOrdersRepository.Request) => Promise<GetOrdersRepository.Response>
+  getOrders: () => Promise<GetOrdersRepository.Response>
 }
 
 export namespace GetOrdersRepository {
-  export type Request = { userId: string }
+  export type Response = Order[]
 
-  export type Response = OrderQuery[]
+  type Order = {
+    id: string
+    status: "canceled" | "pending" | "accepted" | "done"
+    user?: OrderUser
+    admin?: OrderAdmin
+    orderProducts: OrderProduct[]
+    createdAt: string
+    updatedAt: string
+  }
 
-  type OrderQuery = {
-    id: Order['id']
-    status: Order['status']
-    user: OrderUser
-    orderProducts: Array<{
-      id: string
-      product: OrderProduct
-      quantity: number
-      createdAt: string
-      updatedAt: string
-    }>
+  export type OrderProduct = {
+    id: string
+    product: Product
+    quantity: number
     createdAt: string
     updatedAt: string
   }
 
   export type QueryResponse = {
     order: {
-      id: Order['id']
-      status: Order['status']
+      id: Order["id"]
+      status: Order["status"]
       createdAt: string
       updatedAt: string
     }
-    user: OrderUser
+    user?: OrderUser
+    admin?: OrderAdmin
     orderProduct: {
       id: string
       quantity: number
       createdAt: string
       updatedAt: string
-      ingredient: {
-        id: string
-        name: string
-        createdAt: string
-        updatedAt: string
-      }
+      ingredient: OrderIngredient
     }
-    product: OrderProduct
+    product: Product
   }
 
   type OrderUser = {
-    id: User['id']
-    name: User['name']
-    email: User['email']
-    phoneNumber: User['phoneNumber']
+    id: User["id"]
+    name: User["name"]
+    email: User["email"]
+    phoneNumber: User["phoneNumber"]
     createdAt: string
     updatedAt: string
   }
 
-  type OrderProduct = {
-    id: Product['id']
-    name: Product['name']
-    price: Product['price']
+  type OrderAdmin = {
+    id: Admin["id"]
+    name: Admin["name"]
+    email: Admin["email"]
+    createdAt: string
+    updatedAt: string
+  }
+
+  type Product = {
+    id: string
+    name: string
+    price: number
     ingredients: OrderIngredient[]
     createdAt: string
     updatedAt: string

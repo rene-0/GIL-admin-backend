@@ -1,4 +1,4 @@
-import { Order } from '../../models/entities/Order'
+import { Order } from "../../models/entities/Order"
 
 export interface IUpdateOrder {
   updateOrder: (request: IUpdateOrder.Request) => Promise<IUpdateOrder.Response>
@@ -6,9 +6,8 @@ export interface IUpdateOrder {
 
 export namespace IUpdateOrder {
   export type Request = {
-    userId: string
     orderId: string
-    status: Order['status']
+    status: Order["status"]
   }
 
   export type Response = Order | null

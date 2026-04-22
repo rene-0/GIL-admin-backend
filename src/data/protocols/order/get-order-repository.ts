@@ -1,5 +1,5 @@
+import { Admin } from "../../../domain/models/entities/Admin"
 import { Order } from "../../../domain/models/entities/Order"
-import { Product } from "../../../domain/models/entities/Product"
 import { User } from "../../../domain/models/entities/User"
 
 export interface GetOrderRepository {
@@ -12,14 +12,17 @@ export namespace GetOrderRepository {
   export type Response = {
     id: Order["id"]
     status: Order["status"]
-    user: OrderUser
-    orderProducts: Array<{
-      id: string
-      product: OrderProduct
-      quantity: number
-      createdAt: string
-      updatedAt: string
-    }>
+    user?: OrderUser
+    admin?: OrderAdmin
+    orderProducts: OrderProduct[]
+    createdAt: string
+    updatedAt: string
+  } | null
+
+  export type OrderProduct = {
+    id: string
+    product: Product
+    quantity: number
     createdAt: string
     updatedAt: string
   }
@@ -31,7 +34,8 @@ export namespace GetOrderRepository {
       createdAt: string
       updatedAt: string
     }
-    user: OrderUser
+    user?: OrderUser
+    admin?: OrderAdmin
     orderProduct: {
       id: string
       quantity: number
@@ -39,7 +43,7 @@ export namespace GetOrderRepository {
       updatedAt: string
       ingredient: OrderIngredient
     }
-    product: OrderProduct
+    product: Product
   }
 
   type OrderUser = {
@@ -51,10 +55,18 @@ export namespace GetOrderRepository {
     updatedAt: string
   }
 
-  type OrderProduct = {
-    id: Product["id"]
-    name: Product["name"]
-    price: Product["price"]
+  type OrderAdmin = {
+    id: Admin["id"]
+    name: Admin["name"]
+    email: Admin["email"]
+    createdAt: string
+    updatedAt: string
+  }
+
+  type Product = {
+    id: string
+    name: string
+    price: number
     ingredients: OrderIngredient[]
     createdAt: string
     updatedAt: string

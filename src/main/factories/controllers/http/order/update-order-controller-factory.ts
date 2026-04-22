@@ -1,4 +1,8 @@
-// import { UpdateOrderController } from '../../../../../presentation/controllers/http/order/update-order-controller'
-// import { makeUpdateOrder } from '../../../usecases/order/update-order-factory'
+import { UpdateOrderController } from "../../../../../presentation/controllers/http/order/update-order-controller"
+import { SchemaValidator } from "../../../../../presentation/validation/schema-validator"
+import { updateOrderSchema } from "../../../../../presentation/validation/schemas/update-order-schema"
+import { makeUpdateOrder } from "../../../usecases/order/update-order-factory"
 
-// export const makeUpdateOrderController = () => new UpdateOrderController(makeUpdateOrder())
+export const makeUpdateOrderController = (): UpdateOrderController => {
+  return new UpdateOrderController(makeUpdateOrder(), new SchemaValidator(updateOrderSchema))
+}

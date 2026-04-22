@@ -39,7 +39,7 @@ export class IngredientRepository
       },
     )
 
-    const ingredients = await this.sequelize.query<GetIngredientsRepository.IngredientRow>(
+    const ingredients = await this.sequelize.query<GetIngredientsRepository.Ingredient>(
       `
       select id, name, "createdAt", "updatedAt"
       from "Ingredients"
