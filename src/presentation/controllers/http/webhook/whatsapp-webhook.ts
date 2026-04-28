@@ -10,14 +10,18 @@ export class WhatsappWebhookController implements HttpController {
 
   async handle(request: WhatsappWebhookController.HttpRequest): Promise<HttpResponse<any>> {
     try {
-      if ("messages" in request.body.entry[0].changes[0].value) {
+      if ("messages" in request.body.entry[0].changes[0].value && request.body.entry[0].changes[0].value.messages) {
+        const receivedMessages = request.body.entry[0].changes[0].value.messages
+        console.log("Received new message:", JSON.stringify(receivedMessages, null, 2))
         const messages = await this.whatsappMessageReceiver.receiveMessage(
-          request.body.entry[0].changes[0].value.messages.map((message) => ({
+          receivedMessages.map((message) => ({
             ...message,
-            contactName: request.body.entry[0].changes[0].value.contacts?.[0]?.profile?.name,
+            contactName: request.body.entry[0].changes[0].value.contacts?.[0]?.profile.name || "",
           })),
         )
-        console.log("Received WhatsApp status update:", JSON.stringify(request.body.entry[0].changes[0].value.messages, null, 2))
+        if (!messages) {
+          return serverError(new Error("Failed to process incoming message"))
+        }
         messages.map((message) => SocketIoHelper.instance.io.emit("new-message", message))
       }
 

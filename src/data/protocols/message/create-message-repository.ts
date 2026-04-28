@@ -1,5 +1,7 @@
+import { Transaction } from "sequelize"
+
 export interface CreateMessageRepository {
-  createMessage(request: CreateMessageRepository.Request): Promise<CreateMessageRepository.Response>
+  createMessage(request: CreateMessageRepository.Request, transaction?: Transaction): Promise<CreateMessageRepository.Response | null>
 }
 
 export namespace CreateMessageRepository {
@@ -7,9 +9,11 @@ export namespace CreateMessageRepository {
     id: string
     content: string
     type: string
-    adminId: string | null
+    adminId?: string
     from: string
     contactId: string
+    conversationId: string
+    sender: string
   }
 
   export type Response = {
@@ -19,6 +23,8 @@ export namespace CreateMessageRepository {
     adminId: string
     from: string
     contactId: string
+    conversationId: string
+    sender: "agent" | "customer" | "ai"
     createdAt: string
     updatedAt: string
   }

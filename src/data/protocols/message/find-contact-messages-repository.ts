@@ -16,6 +16,8 @@ export namespace FindContactMessagesRepository {
     from: string
     contactId: string
     adminId: string
+    conversationId: string
+    sender: "agent" | "customer" | "ai"
     createdAt: string
     updatedAt: string
   }>

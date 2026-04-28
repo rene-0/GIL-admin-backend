@@ -1,11 +1,14 @@
-import { QueryTypes } from "sequelize"
+import { QueryTypes, Transaction } from "sequelize"
 import { CreateMessageRepository } from "../../../../data/protocols/message/create-message-repository"
 import { FindContactMessagesRepository } from "../../../../data/protocols/message/find-contact-messages-repository"
+import { FindConversationMessagesRepository } from "../../../../data/protocols/message/find-conversation-messages-repository"
 import { SendMessageRepository } from "../../../../data/protocols/message/send-message-repository"
 import { SequelizeHelper } from "../helpers/sequelize-helper"
 import { WhatsappClient } from "../helpers/whatsapp-client"
 
-export class MessageRepository implements SendMessageRepository, CreateMessageRepository, FindContactMessagesRepository {
+export class MessageRepository
+  implements SendMessageRepository, CreateMessageRepository, FindContactMessagesRepository, FindConversationMessagesRepository
+{
   constructor(private readonly sequelize = SequelizeHelper.instance.sequelize) {}
   async findContactMessages(request: FindContactMessagesRepository.Request): Promise<FindContactMessagesRepository.Response> {
     const offset = request.offset && request.offset >= 0 ? request.offset : 0
@@ -19,6 +22,8 @@ export class MessageRepository implements SendMessageRepository, CreateMessageRe
           "from",
           "contactId",
           "adminId",
+          "conversationId",
+          sender,
           "createdAt",
           "updatedAt"
         from "Messages"
@@ -37,33 +42,83 @@ export class MessageRepository implements SendMessageRepository, CreateMessageRe
     )
   }
 
-  async sendMessage(request: SendMessageRepository.Request): Promise<SendMessageRepository.Response> {
-    const whatsappClient = await this.createWhatsappClient()
-    const whatsappMessage = await whatsappClient.sendMessage({ to: request.to, body: request.content })
-    return await this.createMessage({
-      id: whatsappMessage.messages[0].id,
-      content: request.content,
-      type: "text",
-      adminId: request.adminId,
-      from: process.env.WB_PHONE_ID!,
-      contactId: request.contactId,
+  async findConversationMessages(
+    request: FindConversationMessagesRepository.Request,
+    transaction?: Transaction,
+  ): Promise<FindConversationMessagesRepository.Response> {
+    const offset = request?.offset
+    const limit = request?.limit
+
+    const hasPagination = typeof offset === "number" && offset >= 0 && typeof limit === "number" && limit > 0
+
+    const sql = `select
+      id,
+      content,
+      type,
+      "from",
+      "contactId",
+      "adminId",
+      "conversationId",
+      sender,
+      "createdAt",
+      "updatedAt"
+    from "Messages"
+    where "conversationId" = :conversationId
+    ORDER BY "createdAt" DESC, "id" DESC
+    ${hasPagination ? "limit :limit offset :offset" : ""}`
+
+    return await this.sequelize.query<FindConversationMessagesRepository.Response[0]>(sql, {
+      replacements: {
+        conversationId: request.conversationId,
+        limit,
+        offset,
+      },
+      type: QueryTypes.SELECT,
+      transaction,
     })
   }
 
-  async createMessage({ id, content, type, adminId, from, contactId }: CreateMessageRepository.Request): Promise<CreateMessageRepository.Response> {
+  async sendMessage(
+    { adminId, contactId, content, conversationId, sender, to }: SendMessageRepository.Request,
+    transaction?: Transaction,
+  ): Promise<SendMessageRepository.Response | null> {
+    const whatsappClient = await this.createWhatsappClient()
+    const whatsappMessage = await whatsappClient.sendMessage({ to: to, body: content })
+    return await this.createMessage(
+      {
+        id: whatsappMessage.messages[0].id,
+        content: content,
+        type: "text",
+        adminId: adminId,
+        from: process.env.WB_PHONE_ID!,
+        contactId: contactId,
+        conversationId: conversationId,
+        sender: sender,
+      },
+      transaction,
+    )
+  }
+
+  async createMessage(
+    { id, content, type, adminId, from, contactId, conversationId, sender }: CreateMessageRepository.Request,
+    transaction?: Transaction,
+  ): Promise<CreateMessageRepository.Response | null> {
     return await this.sequelize.query<CreateMessageRepository.Response>(
-      'insert into "Messages" (id, content, type, "adminId", "from", "contactId") values (:id, :content, :type, :adminId, :from, :contactId) returning *',
+      'insert into "Messages" (id, content, type, "adminId", "from", "contactId", "conversationId", sender) values (:id, :content, :type, :adminId, :from, :contactId, :conversationId, :sender) returning *',
       {
         replacements: {
           id,
           content,
           type,
-          adminId,
+          ...(adminId ? { adminId } : { adminId: null }),
           from,
           contactId,
+          conversationId,
+          sender,
         },
         type: QueryTypes.SELECT,
         plain: true,
+        transaction,
       },
     )
   }

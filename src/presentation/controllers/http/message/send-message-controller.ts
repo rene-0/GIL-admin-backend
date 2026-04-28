@@ -1,5 +1,4 @@
 import { Request } from "express"
-import { Message } from "../../../../domain/models/entities/Message"
 import { ISendMessage } from "../../../../domain/use-cases/message/send-message"
 import { badRequest, ok, serverError } from "../../../helpers/http-helper"
 import { SocketIoHelper } from "../../../helpers/SocketIoHelper"
@@ -16,7 +15,7 @@ export class SendMessageController implements HttpController {
   async handle(request: SendMessageController.HttpRequest): Promise<HttpResponse<SendMessageController.Response>> {
     try {
       const { content, contactId } = request.body
-      const adminId = request.admin?.id
+      const adminId = request.admin!.id
 
       const { isValid, errors } = this.validator.validate({ content, contactId, userId: adminId })
       if (!isValid) {
@@ -28,9 +27,9 @@ export class SendMessageController implements HttpController {
         adminId,
         contactId,
       })
-      SocketIoHelper.instance.io.emit("new-message", message)
+      SocketIoHelper.instance.io.emit("new-message", message.toJSON())
 
-      return ok(message)
+      return ok(message.toJSON())
     } catch (error) {
       return serverError(error)
     }
@@ -51,8 +50,15 @@ export namespace SendMessageController {
     contactId: string
   }
 
-  export type Response = Message & {
-    sender: "agent"
-    type: "text"
+  export type Response = {
+    id: string
+    content: string
+    type: string
+    from: string
+    sender: "agent" | "customer" | "ai"
+    adminId: string | null
+    contactId: string
+    createdAt: string
+    updatedAt: string
   }
 }

@@ -11,5 +11,5 @@ export namespace ISendMessage {
     contactId: string
   }
 
-  export type Response = Message & { sender: "agent"; type: "text" }
+  export type Response = Message
 }

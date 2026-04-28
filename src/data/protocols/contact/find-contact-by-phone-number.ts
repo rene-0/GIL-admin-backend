@@ -1,5 +1,10 @@
+import { Transaction } from "sequelize"
+
 export interface FindContactByPhoneNumberRepository {
-  findContactByPhoneNumber(request: FindContactByPhoneNumberRepository.Request): Promise<FindContactByPhoneNumberRepository.Response>
+  findContactByPhoneNumber(
+    request: FindContactByPhoneNumberRepository.Request,
+    transaction?: Transaction,
+  ): Promise<FindContactByPhoneNumberRepository.Response | null>
 }
 
 export namespace FindContactByPhoneNumberRepository {
@@ -13,5 +18,5 @@ export namespace FindContactByPhoneNumberRepository {
     phoneNumber: string
     createdAt: Date
     updatedAt: Date
-  } | null
+  }
 }

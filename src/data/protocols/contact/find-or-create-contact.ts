@@ -1,5 +1,10 @@
+import { Transaction } from "sequelize"
+
 export interface FindOrCreateContactRepository {
-  findOrCreateContact(request: FindOrCreateContactRepository.Request): Promise<FindOrCreateContactRepository.Response>
+  findOrCreateContact(
+    request: FindOrCreateContactRepository.Request,
+    transaction?: Transaction,
+  ): Promise<FindOrCreateContactRepository.Response | null>
 }
 
 export namespace FindOrCreateContactRepository {

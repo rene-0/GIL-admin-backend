@@ -1,4 +1,4 @@
-import { QueryTypes } from "sequelize"
+import { QueryTypes, Transaction } from "sequelize"
 import { CreateContactRepository } from "../../../../data/protocols/contact/create-contact"
 import { FindContactByIdRepository } from "../../../../data/protocols/contact/find-contact-by-id"
 import { FindContactByPhoneNumberRepository } from "../../../../data/protocols/contact/find-contact-by-phone-number"
@@ -15,15 +15,21 @@ export class ContactsRepository
     GetContactsRepository
 {
   constructor(private readonly sequelize = SequelizeHelper.instance.sequelize) {}
-  async findOrCreateContact({ phoneNumber, name }: FindOrCreateContactRepository.Request): Promise<FindOrCreateContactRepository.Response> {
-    const existing = await this.findContactByPhoneNumber({ phoneNumber })
+  async findOrCreateContact(
+    { phoneNumber, name }: FindOrCreateContactRepository.Request,
+    transaction?: Transaction,
+  ): Promise<FindOrCreateContactRepository.Response> {
+    const existing = await this.findContactByPhoneNumber({ phoneNumber }, transaction)
     if (existing) {
       return existing
     }
-    return await this.createContact({ name, phoneNumber })
+    return await this.createContact({ name, phoneNumber }, transaction)
   }
 
-  async createContact({ name, phoneNumber }: CreateContactRepository.Request): Promise<CreateContactRepository.Response> {
+  async createContact(
+    { name, phoneNumber }: CreateContactRepository.Request,
+    transaction?: Transaction,
+  ): Promise<CreateContactRepository.Response | null> {
     return await this.sequelize.query<CreateContactRepository.Response>(
       'insert into "Contacts" (name, "phoneNumber", "createdAt", "updatedAt") values (:name, :phoneNumber, NOW(), NOW()) returning id, name, "phoneNumber", "createdAt", "updatedAt"',
       {
@@ -33,10 +39,14 @@ export class ContactsRepository
         },
         type: QueryTypes.SELECT,
         plain: true,
+        transaction,
       },
     )
   }
-  async findContactByPhoneNumber({ phoneNumber }: FindContactByPhoneNumberRepository.Request): Promise<FindContactByPhoneNumberRepository.Response> {
+  async findContactByPhoneNumber(
+    { phoneNumber }: FindContactByPhoneNumberRepository.Request,
+    transaction?: Transaction,
+  ): Promise<FindContactByPhoneNumberRepository.Response | null> {
     return await this.sequelize.query<FindContactByPhoneNumberRepository.Response>(
       'select id, name, "phoneNumber", "createdAt", "updatedAt" from "Contacts" where "phoneNumber" = :phoneNumber',
       {
@@ -45,11 +55,12 @@ export class ContactsRepository
         },
         type: QueryTypes.SELECT,
         plain: true,
+        transaction,
       },
     )
   }
 
-  async findContactById({ id }: FindContactByIdRepository.Request): Promise<FindContactByIdRepository.Response> {
+  async findContactById({ id }: FindContactByIdRepository.Request): Promise<FindContactByIdRepository.Response | null> {
     return await this.sequelize.query<FindContactByIdRepository.Response>(
       'select id, name, "phoneNumber", "createdAt", "updatedAt" from "Contacts" where id = :id',
       {

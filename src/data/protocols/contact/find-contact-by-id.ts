@@ -1,5 +1,5 @@
 export interface FindContactByIdRepository {
-  findContactById(request: FindContactByIdRepository.Request): Promise<FindContactByIdRepository.Response>
+  findContactById(request: FindContactByIdRepository.Request): Promise<FindContactByIdRepository.Response | null>
 }
 
 export namespace FindContactByIdRepository {
@@ -13,5 +13,5 @@ export namespace FindContactByIdRepository {
     phoneNumber: string
     createdAt: Date
     updatedAt: Date
-  } | null
+  }
 }

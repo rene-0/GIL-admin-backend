@@ -1,5 +1,5 @@
 export interface CreateContactRepository {
-  createContact(request: CreateContactRepository.Request): Promise<CreateContactRepository.Response>
+  createContact(request: CreateContactRepository.Request): Promise<CreateContactRepository.Response | null>
 }
 
 export namespace CreateContactRepository {
@@ -14,5 +14,5 @@ export namespace CreateContactRepository {
     phoneNumber: string
     createdAt: Date
     updatedAt: Date
-  } | null
+  }
 }

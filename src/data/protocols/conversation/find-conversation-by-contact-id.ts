@@ -1,0 +1,24 @@
+import { Transaction } from "sequelize"
+
+export interface FindConversationByContactIdRepository {
+  findConversationByContactId(
+    request: FindConversationByContactIdRepository.Request,
+    transaction?: Transaction,
+  ): Promise<FindConversationByContactIdRepository.Response | null>
+}
+
+export namespace FindConversationByContactIdRepository {
+  export type Request = {
+    contactId: string
+  }
+
+  export type Response = {
+    id: string
+    contactId: string
+    adminId: string | null
+    status: "open" | "closed"
+    mode: "ai" | "agent"
+    createdAt: string
+    updatedAt: string
+  }
+}

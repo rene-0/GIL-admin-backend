@@ -1,13 +1,17 @@
+import { Transaction } from "sequelize"
+
 export interface SendMessageRepository {
-  sendMessage(request: SendMessageRepository.Request): Promise<SendMessageRepository.Response>
+  sendMessage(request: SendMessageRepository.Request, transaction?: Transaction): Promise<SendMessageRepository.Response | null>
 }
 
 export namespace SendMessageRepository {
   export type Request = {
     content: string
-    adminId: string
+    adminId?: string
     contactId: string
+    conversationId: string
     to: string
+    sender: "agent" | "customer" | "ai"
   }
 
   export type Response = {
@@ -17,6 +21,8 @@ export namespace SendMessageRepository {
     adminId: string
     from: string
     contactId: string
+    conversationId: string
+    sender: "agent" | "customer" | "ai"
     createdAt: string
     updatedAt: string
   }
