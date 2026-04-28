@@ -8,11 +8,16 @@ export namespace IWhatsappMessageReceiver {
   export type Request = Message[]
 
   type Message = {
-    contactName: string
+    contact: WAContact
     from: string
     id: string
     timestamp: string
   } & (Text | Image | Audio | Video | Document | Location | Contacts | Sticker | Reaction | Unsupported)
+
+  interface WAContact {
+    name: string
+    wa_id: string
+  }
 
   interface Text {
     type: "text"

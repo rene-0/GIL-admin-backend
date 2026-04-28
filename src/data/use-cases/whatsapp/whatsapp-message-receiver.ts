@@ -21,7 +21,12 @@ export class WhatsappMessageReceiver implements IWhatsappMessageReceiver {
     try {
       let messages: IWhatsappMessageReceiver.Response = []
       for (const message of request) {
-        const contact = await this.contactsRepository.findOrCreateContact({ phoneNumber: message.from, name: message.contactName }, transaction)
+        if (!this.isSupportedMessageType(message)) {
+          console.log("Unsupported message type", JSON.stringify(message))
+          return
+        }
+
+        const contact = await this.contactsRepository.findOrCreateContact({ phoneNumber: message.from, name: message.contact.name }, transaction)
 
         if (!contact) {
           throw new Error("Failed to find or create contact for incoming message")
@@ -31,11 +36,6 @@ export class WhatsappMessageReceiver implements IWhatsappMessageReceiver {
 
         if (!conversation) {
           throw new Error("Failed to find or create conversation for contact")
-        }
-
-        if (!this.isSupportedMessageType(message)) {
-          console.log("Unsupported message type", JSON.stringify(message))
-          return
         }
 
         const newMessage = await this.messageRepository.createMessage(

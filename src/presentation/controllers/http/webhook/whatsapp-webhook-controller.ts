@@ -10,19 +10,36 @@ export class WhatsappWebhookController implements HttpController {
 
   async handle(request: WhatsappWebhookController.HttpRequest): Promise<HttpResponse<any>> {
     try {
-      if ("messages" in request.body.entry[0].changes[0].value && request.body.entry[0].changes[0].value.messages) {
-        const receivedMessages = request.body.entry[0].changes[0].value.messages
-        console.log("Received new message:", JSON.stringify(receivedMessages, null, 2))
-        const messages = await this.whatsappMessageReceiver.receiveMessage(
-          receivedMessages.map((message) => ({
-            ...message,
-            contactName: request.body.entry[0].changes[0].value.contacts?.[0]?.profile.name || "",
-          })),
+      const body = request.body
+      const messages = body.entry[0].changes[0].value?.messages
+      const contacts = body.entry[0].changes[0].value?.contacts
+
+      if (contacts && messages && contacts.length > 1) {
+        console.warn("Received WhatsApp webhook with more than one contact", { contacts, messages })
+      }
+
+      const contactsMap = new Map((contacts ?? []).map((contact) => [contact.wa_id, contact]))
+      if (messages) {
+        console.log("Whatsapp messages:", JSON.stringify(messages, null, 2))
+        const newMessages = await this.whatsappMessageReceiver.receiveMessage(
+          messages.map((message) => {
+            const contact = contactsMap.get(message.from)
+            if (!contact) {
+              throw new Error(`Failed to find contact information for incoming message from ${message.from}`)
+            }
+            return {
+              ...message,
+              contact: {
+                name: contact.profile.name,
+                wa_id: contact.wa_id,
+              },
+            }
+          }),
         )
-        if (!messages) {
-          return serverError(new Error("Failed to process incoming message"))
+        if (!newMessages) {
+          throw new Error("Failed to process incoming message")
         }
-        messages.map((message) => SocketIoHelper.instance.io.emit("new-message", message))
+        newMessages.map((message) => SocketIoHelper.instance.io.emit("new-message", message))
       }
 
       if ("statuses" in request.body.entry[0].changes[0].value) {
