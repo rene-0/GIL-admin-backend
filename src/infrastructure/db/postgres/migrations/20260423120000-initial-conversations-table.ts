@@ -28,7 +28,7 @@ export = {
         },
       },
       mode: {
-        type: DataTypes.ENUM("ia", "agent"),
+        type: DataTypes.ENUM("ai", "agent"),
         allowNull: false,
         defaultValue: "agent",
       },
