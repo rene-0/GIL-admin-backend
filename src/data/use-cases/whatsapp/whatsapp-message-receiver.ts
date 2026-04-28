@@ -71,7 +71,6 @@ export class WhatsappMessageReceiver implements IWhatsappMessageReceiver {
           ),
         )
 
-        // console.log("conversation", conversation)
         if (conversation.mode === "ai") {
           const iaAnswer = await this.getGeminiAnswer(conversation, contact, transaction)
           messages.push(iaAnswer)
