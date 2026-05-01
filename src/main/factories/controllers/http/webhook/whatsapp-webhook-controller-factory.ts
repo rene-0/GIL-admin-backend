@@ -1,6 +1,6 @@
 import { WhatsappWebhookController } from "../../../../../presentation/controllers/http/webhook/whatsapp-webhook-controller"
-import { makeWhatsappMessageReceiver } from "../../../usecases/whatsapp/whatsapp-message-receiver-factory"
+import { makeQueueWhatsappEvent } from "../../../usecases/whatsapp/queue-whatsapp-event-factory"
 
 export const makeWhatsappWebhookController = (): WhatsappWebhookController => {
-  return new WhatsappWebhookController(makeWhatsappMessageReceiver())
+  return new WhatsappWebhookController(makeQueueWhatsappEvent())
 }

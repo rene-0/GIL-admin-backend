@@ -1,6 +1,6 @@
 import { Transaction } from "sequelize"
 import { Message } from "../../../domain/models/entities/Message"
-import { IWhatsappMessageReceiver } from "../../../domain/use-cases/whatsapp/whatsapp-message-receiver"
+import { IWhatsappMessageHandler } from "../../../domain/use-cases/whatsapp/whatsapp-message-handler"
 import { GeminiClient } from "../../../infrastructure/db/postgres/helpers/gemini/gemini-client"
 import { SYSTEM_INSTRUCTION } from "../../../infrastructure/db/postgres/helpers/gemini/systemInstruction"
 import { SequelizeHelper } from "../../../infrastructure/db/postgres/helpers/sequelize-helper"
@@ -9,21 +9,64 @@ import { FindOrCreateConversationRepository } from "../../protocols/conversation
 import { CreateMessageRepository } from "../../protocols/message/create-message-repository"
 import { FindConversationMessagesRepository } from "../../protocols/message/find-conversation-messages-repository"
 import { SendMessageRepository } from "../../protocols/message/send-message-repository"
+import { FindWebhookEventByIdRepository } from "../../protocols/whatsapp/find-webhook-event-by-id"
 
-export class WhatsappMessageReceiver implements IWhatsappMessageReceiver {
+export class WhatsappMessageHandler implements IWhatsappMessageHandler {
   constructor(
+    private readonly findWebHookEvent: FindWebhookEventByIdRepository,
     private readonly messageRepository: CreateMessageRepository & FindConversationMessagesRepository & SendMessageRepository,
     private readonly contactsRepository: FindOrCreateContactRepository,
     private readonly conversationsRepository: FindOrCreateConversationRepository,
   ) {}
-  async receiveMessage(request: IWhatsappMessageReceiver.Request): Promise<IWhatsappMessageReceiver.Response> {
+  async receiveMessage(request: IWhatsappMessageHandler.Request): Promise<IWhatsappMessageHandler.Response> {
     const transaction = await SequelizeHelper.instance.sequelize.transaction()
     try {
-      let messages: IWhatsappMessageReceiver.Response = []
-      for (const message of request) {
+      if (!request) {
+        transaction.rollback()
+        throw new Error("No message payload provided in the request")
+      }
+
+      const webhookEvent = await this.findWebHookEvent.findWebhookEventById({ id: request.eventId })
+
+      if (!webhookEvent) {
+        transaction.rollback()
+        throw new Error(`Webhook event with ID ${request.eventId} not found`)
+      }
+
+      const payload = webhookEvent.payload as IWhatsappMessageHandler.WhatsappEventPayload
+      const messages = payload.entry[0].changes[0].value?.messages
+      const contacts = payload.entry[0].changes[0].value?.contacts
+
+      if (!messages) {
+        console.log("WhatsApp non-message event:", JSON.stringify(payload, null, 2))
+        await transaction.commit()
+        return
+      }
+
+      if (contacts && messages && contacts.length > 1) {
+        console.warn("Received WhatsApp webhook with more than one contact", { contacts, messages })
+      }
+
+      const contactsMap = new Map((contacts ?? []).map((contact) => [contact.wa_id, contact]))
+      const formattedMessages = messages.map((message) => {
+        const contact = contactsMap.get(message.from)
+        if (!contact) {
+          throw new Error(`Failed to find contact information for incoming message from ${message.from}`)
+        }
+        return {
+          ...message,
+          contact: {
+            name: contact.profile.name,
+            wa_id: contact.wa_id,
+          },
+        }
+      })
+
+      let newMessages: IWhatsappMessageHandler.Response = []
+      for (const message of formattedMessages) {
         if (!this.isSupportedMessageType(message)) {
           console.log("Unsupported message type", JSON.stringify(message))
-          return
+          continue
         }
 
         const contact = await this.contactsRepository.findOrCreateContact({ phoneNumber: message.from, name: message.contact.name }, transaction)
@@ -56,7 +99,7 @@ export class WhatsappMessageReceiver implements IWhatsappMessageReceiver {
           throw new Error("Failed to create customer message in database")
         }
 
-        messages.push(
+        newMessages.push(
           new Message(
             newMessage.id,
             newMessage.content,
@@ -73,11 +116,11 @@ export class WhatsappMessageReceiver implements IWhatsappMessageReceiver {
 
         if (conversation.mode === "ai") {
           const iaAnswer = await this.getGeminiAnswer(conversation, contact, transaction)
-          messages.push(iaAnswer)
+          newMessages.push(iaAnswer)
         }
       }
       await transaction.commit()
-      return messages
+      return newMessages
     } catch (error) {
       await transaction.rollback()
       console.log("Error processing incoming WhatsApp message:", error)
@@ -85,12 +128,12 @@ export class WhatsappMessageReceiver implements IWhatsappMessageReceiver {
     }
   }
 
-  private isSupportedMessageType(message: IWhatsappMessageReceiver.Request[number]): boolean {
+  private isSupportedMessageType(message: IWhatsappMessageHandler.Message): boolean {
     const supportedTypes = ["text", "image", "audio", "video", "document", "location", "contacts", "sticker"]
     return supportedTypes.includes(message.type)
   }
 
-  private extractMessageContent(message: IWhatsappMessageReceiver.Request[number]): string {
+  private extractMessageContent(message: IWhatsappMessageHandler.Message): string {
     switch (message.type) {
       case "text":
         return message.text?.body || ""

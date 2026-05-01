@@ -1,53 +1,15 @@
 import { Request } from "express"
-import { IWhatsappMessageReceiver } from "../../../../domain/use-cases/whatsapp/whatsapp-message-receiver"
+import { IQueueWhatsappEvent } from "../../../../domain/use-cases/whatsapp/queue-whatsapp-event"
 import { ok, serverError } from "../../../helpers/http-helper"
-import { SocketIoHelper } from "../../../helpers/SocketIoHelper"
 import { HttpResponse } from "../../../protocols/http/http"
 import { HttpController } from "../../../protocols/http/http-controller"
 
 export class WhatsappWebhookController implements HttpController {
-  constructor(private readonly whatsappMessageReceiver: IWhatsappMessageReceiver) {}
+  constructor(private readonly queueWhatsappEvent: IQueueWhatsappEvent) {}
 
   async handle(request: WhatsappWebhookController.HttpRequest): Promise<HttpResponse<any>> {
     try {
-      const body = request.body
-      const messages = body.entry[0].changes[0].value?.messages
-      const contacts = body.entry[0].changes[0].value?.contacts
-
-      if (contacts && messages && contacts.length > 1) {
-        console.warn("Received WhatsApp webhook with more than one contact", { contacts, messages })
-      }
-
-      const contactsMap = new Map((contacts ?? []).map((contact) => [contact.wa_id, contact]))
-      if (messages) {
-        console.log("Whatsapp messages:", JSON.stringify(messages, null, 2))
-        const newMessages = await this.whatsappMessageReceiver.receiveMessage(
-          messages.map((message) => {
-            const contact = contactsMap.get(message.from)
-            if (!contact) {
-              throw new Error(`Failed to find contact information for incoming message from ${message.from}`)
-            }
-            return {
-              ...message,
-              contact: {
-                name: contact.profile.name,
-                wa_id: contact.wa_id,
-              },
-            }
-          }),
-        )
-        if (!newMessages) {
-          throw new Error("Failed to process incoming message")
-        }
-        newMessages.map((message) => SocketIoHelper.instance.io.emit("new-message", message))
-      }
-
-      if ("statuses" in request.body.entry[0].changes[0].value) {
-        console.log("Received WhatsApp status update:", JSON.stringify(request.body.entry[0].changes[0].value.statuses, null, 2))
-        // await this.whatsappMessageReceiver.receiveStatus(request.body.entry[0].changes[0].value.status)
-        // implement latter
-      }
-
+      await this.queueWhatsappEvent.queueEvent(request.body)
       return ok({})
     } catch (error) {
       return serverError(error)

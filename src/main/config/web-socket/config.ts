@@ -1,6 +1,5 @@
 import fg from "fast-glob"
-import { Server } from "socket.io"
-import { DefaultEventsMap } from "socket.io/dist/typed-events"
+import { DefaultEventsMap, Server } from "socket.io"
 
 export default (server: Server<DefaultEventsMap, DefaultEventsMap, DefaultEventsMap, any>): void => {
   fg.sync("**/src/main/events/**events.ts").map(async (file) => {

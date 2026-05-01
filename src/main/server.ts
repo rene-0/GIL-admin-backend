@@ -3,6 +3,7 @@ dotenv.config()
 // I must be imported before any other module that uses environment variables
 
 import http from "http"
+import { rabbit } from "../infrastructure/db/postgres/helpers/rabbitmq"
 import { SequelizeHelper } from "../infrastructure/db/postgres/helpers/sequelize-helper"
 import { SocketIoHelper } from "../presentation/helpers/SocketIoHelper"
 
@@ -13,6 +14,8 @@ SequelizeHelper.connect()
     const httpServer = http.createServer(app)
     SocketIoHelper.createInstance(httpServer)
     ;(await import("./config/web-socket/config")).default(SocketIoHelper.instance.io)
+    ;(await import("./config/queue/attach-consumers")).default()
+    await rabbit.connect()
     httpServer.listen(port)
     console.log(`Server running at http://localhost:${port}`)
   })

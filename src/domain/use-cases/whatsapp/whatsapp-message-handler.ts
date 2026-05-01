@@ -1,23 +1,69 @@
-import { Message as ReturnMessage } from "../../models/entities/Message"
-
-export interface IWhatsappMessageReceiver {
-  receiveMessage: (request: IWhatsappMessageReceiver.Request) => Promise<IWhatsappMessageReceiver.Response>
+export interface IWhatsappMessageHandler {
+  receiveMessage: (request: IWhatsappMessageHandler.Request) => Promise<IWhatsappMessageHandler.Response>
 }
 
-export namespace IWhatsappMessageReceiver {
-  export type Request = Message[]
+export namespace IWhatsappMessageHandler {
+  export type Request = {
+    eventId: string
+  }
 
-  type Message = {
-    contact: WAContact
+  export interface WhatsappEventPayload {
+    object: string
+    entry: Entry[]
+  }
+
+  interface Entry {
+    id: string
+    changes: Change[]
+  }
+
+  interface Change {
+    value: Value
+    field: string
+  }
+
+  interface Value {
+    messaging_product: string
+    metadata: Metadata
+    contacts?: Contact[]
+    messages?: Message[]
+    statuses?: Status[]
+  }
+
+  interface Status {
+    id: string
+    status: string
+    timestamp: string
+    recipient_id: string
+    pricing: Pricing
+  }
+
+  interface Pricing {
+    billable: boolean
+    pricing_model: string
+    category: string
+    type: string
+  }
+
+  interface Metadata {
+    display_phone_number: string
+    phone_number_id: string
+  }
+
+  interface Contact {
+    profile: Profile
+    wa_id: string
+  }
+
+  interface Profile {
+    name: string
+  }
+
+  export type Message = {
     from: string
     id: string
     timestamp: string
   } & (Text | Image | Audio | Video | Document | Location | Contacts | Sticker | Reaction | Unsupported)
-
-  interface WAContact {
-    name: string
-    wa_id: string
-  }
 
   interface Text {
     type: "text"
@@ -80,10 +126,10 @@ export namespace IWhatsappMessageReceiver {
 
   interface Contacts {
     type: "contacts"
-    contacts: Contact[]
+    contacts: ContactMessage[]
   }
 
-  interface Contact {
+  interface ContactMessage {
     name: {
       first_name: string
       last_name: string
@@ -108,15 +154,6 @@ export namespace IWhatsappMessageReceiver {
     }
   }
 
-  // interface Errors {
-  //   code: number
-  //   title: string
-  //   message: string
-  //   error_data: {
-  //     details: string
-  //   }
-  // }
-
   interface Reaction {
     type: "reaction"
     reaction: {
@@ -129,5 +166,5 @@ export namespace IWhatsappMessageReceiver {
     type: "unsupported"
   }
 
-  export type Response = ReturnMessage[] | undefined
+  export type Response = any
 }

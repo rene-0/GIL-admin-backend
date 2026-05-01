@@ -1,5 +1,4 @@
-import { Server } from "socket.io"
-import { DefaultEventsMap } from "socket.io/dist/typed-events"
+import { DefaultEventsMap, Server } from "socket.io"
 import { adaptConnectionEvent } from "../adapters/web-socket/socket-io-connection-event-adapter"
 import { makeConnectionController } from "../factories/controllers/web-socket/connection-controller-factory"
 
