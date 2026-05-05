@@ -29,7 +29,7 @@ class RabbitMQ {
     this.isConnecting = true
 
     try {
-      this.connection = await amqp.connect("amqp://localhost")
+      this.connection = await amqp.connect(process.env.RABBITMQ_URL || "amqp://localhost")
 
       this.connection.on("close", () => {
         console.error("RabbitMQ connection closed")
