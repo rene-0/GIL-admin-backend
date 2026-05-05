@@ -3,6 +3,7 @@ import { Message } from "../../../domain/models/entities/Message"
 import { IWhatsappMessageHandler } from "../../../domain/use-cases/whatsapp/whatsapp-message-handler"
 import { GeminiClient } from "../../../infrastructure/db/postgres/helpers/gemini/gemini-client"
 import { SYSTEM_INSTRUCTION } from "../../../infrastructure/db/postgres/helpers/gemini/systemInstruction"
+import { RedisClient } from "../../../infrastructure/db/postgres/helpers/redis"
 import { SequelizeHelper } from "../../../infrastructure/db/postgres/helpers/sequelize-helper"
 import { FindOrCreateContactRepository } from "../../protocols/contact/find-or-create-contact"
 import { FindOrCreateConversationRepository } from "../../protocols/conversation/find-or-create-conversation"
@@ -43,42 +44,33 @@ export class WhatsappMessageHandler implements IWhatsappMessageHandler {
         return
       }
 
+      if (!contacts || contacts.length === 0) {
+        throw new Error("No contact information found in the WhatsApp message payload")
+      }
+
       if (contacts && messages && contacts.length > 1) {
         console.warn("Received WhatsApp webhook with more than one contact", { contacts, messages })
       }
+      const contactId = contacts[0].wa_id
+      const contactName = contacts[0].profile.name
 
-      const contactsMap = new Map((contacts ?? []).map((contact) => [contact.wa_id, contact]))
-      const formattedMessages = messages.map((message) => {
-        const contact = contactsMap.get(message.from)
-        if (!contact) {
-          throw new Error(`Failed to find contact information for incoming message from ${message.from}`)
-        }
-        return {
-          ...message,
-          contact: {
-            name: contact.profile.name,
-            wa_id: contact.wa_id,
-          },
-        }
-      })
+      const contact = await this.contactsRepository.findOrCreateContact({ phoneNumber: contactId, name: contactName }, transaction)
+
+      if (!contact) {
+        throw new Error("Failed to find or create contact for incoming message")
+      }
+
+      const conversation = await this.conversationsRepository.findOrCreateConversation({ contactId: contact.id, mode: "ai" }, transaction)
+
+      if (!conversation) {
+        throw new Error("Failed to find or create conversation for contact")
+      }
 
       let newMessages: IWhatsappMessageHandler.Response = []
-      for (const message of formattedMessages) {
+      for (const message of messages) {
         if (!this.isSupportedMessageType(message)) {
           console.log("Unsupported message type", JSON.stringify(message))
           continue
-        }
-
-        const contact = await this.contactsRepository.findOrCreateContact({ phoneNumber: message.from, name: message.contact.name }, transaction)
-
-        if (!contact) {
-          throw new Error("Failed to find or create contact for incoming message")
-        }
-
-        const conversation = await this.conversationsRepository.findOrCreateConversation({ contactId: contact.id, mode: "ai" }, transaction)
-
-        if (!conversation) {
-          throw new Error("Failed to find or create conversation for contact")
         }
 
         const newMessage = await this.messageRepository.createMessage(
@@ -113,12 +105,29 @@ export class WhatsappMessageHandler implements IWhatsappMessageHandler {
             newMessage.updatedAt,
           ),
         )
-
-        if (conversation.mode === "ai") {
-          const iaAnswer = await this.getGeminiAnswer(conversation, contact, transaction)
-          newMessages.push(iaAnswer)
-        }
       }
+
+      // simple debounce. Todo: implementar uma solução mas robusta
+      const myTimestamp = Date.now()
+      const redis = RedisClient.getInstance().client
+      const debounceKey = `last_msg_time:${contactId}`
+      await redis.set(debounceKey, myTimestamp)
+
+      await new Promise((resolve) => setTimeout(resolve, 15000))
+
+      const latestTimestamp = await redis.get(debounceKey)
+      if (Number(latestTimestamp) !== myTimestamp) {
+        console.log("Hit the debounce, skipping message processing", { contactId, myTimestamp, latestTimestamp })
+        await transaction.commit()
+        return
+      }
+      // simple debounce
+
+      if (conversation.mode === "ai") {
+        const iaAnswer = await this.getGeminiAnswer(conversation, contact, transaction)
+        newMessages.push(iaAnswer)
+      }
+
       await transaction.commit()
       return newMessages
     } catch (error) {

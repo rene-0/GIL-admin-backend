@@ -4,6 +4,7 @@ dotenv.config()
 
 import http from "http"
 import { rabbit } from "../infrastructure/db/postgres/helpers/rabbitmq"
+import { RedisClient } from "../infrastructure/db/postgres/helpers/redis"
 import { SequelizeHelper } from "../infrastructure/db/postgres/helpers/sequelize-helper"
 import { SocketIoHelper } from "../presentation/helpers/SocketIoHelper"
 
@@ -16,6 +17,7 @@ SequelizeHelper.connect()
     ;(await import("./config/web-socket/config")).default(SocketIoHelper.instance.io)
     ;(await import("./config/queue/attach-consumers")).default()
     await rabbit.connect()
+    await RedisClient.createInstance()
     httpServer.listen(port)
     console.log(`Server running at http://localhost:${port}`)
   })
