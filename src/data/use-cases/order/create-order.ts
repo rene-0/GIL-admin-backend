@@ -16,15 +16,17 @@ export class CreateOrder implements ICreateOrder {
       userId: request.adminId,
       status: "pending",
       products: request.products,
+      conversationId: request?.conversationId,
+      contactId: request?.contactId,
     })
 
     if (!createdOrder) {
-      return null
+      return
     }
 
     const order = await this.getOrderRepository.getOrder({ orderId: createdOrder.id })
     if (!order) {
-      return null
+      return
     }
 
     // Return a basic Order object

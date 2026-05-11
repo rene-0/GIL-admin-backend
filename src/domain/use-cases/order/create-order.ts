@@ -6,7 +6,9 @@ export interface ICreateOrder {
 
 export namespace ICreateOrder {
   export type Request = {
-    adminId: string
+    adminId?: string
+    conversationId?: string
+    contactId: string
     products: Array<{
       id: string
       quantity: number
@@ -14,5 +16,5 @@ export namespace ICreateOrder {
     }>
   }
 
-  export type Response = Order | null
+  export type Response = Order | undefined
 }

@@ -1,3 +1,6 @@
+import { Message as MessageModel } from "../../models/entities/Message"
+import { Order } from "../../models/entities/Order"
+
 export interface IWhatsappMessageHandler {
   receiveMessage: (request: IWhatsappMessageHandler.Request) => Promise<IWhatsappMessageHandler.Response>
 }
@@ -166,5 +169,10 @@ export namespace IWhatsappMessageHandler {
     type: "unsupported"
   }
 
-  export type Response = any
+  export type Response =
+    | {
+        messages: MessageModel[]
+        order?: Order
+      }
+    | undefined
 }

@@ -6,9 +6,12 @@ export interface CreateOrderRepository {
 
 export namespace CreateOrderRepository {
   export type Request = {
-    userId: string
+    userId?: string
+    adminId?: string
     products: Product[]
     status: Order["status"]
+    conversationId?: string
+    contactId?: string
   }
 
   type Product = {

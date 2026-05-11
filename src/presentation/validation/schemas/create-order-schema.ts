@@ -11,4 +11,5 @@ export const createOrderSchema = Joi.object({
     )
     .min(1)
     .required(),
+  contactId: Joi.string().required(),
 })

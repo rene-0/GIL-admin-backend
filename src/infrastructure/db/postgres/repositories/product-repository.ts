@@ -17,7 +17,7 @@ export class ProductRepository
     AddProductIngredientRepository
 {
   constructor(private readonly sequelize = SequelizeHelper.instance.sequelize) {}
-  async getProducts(request: GetProductsRepository.Request): Promise<GetProductsRepository.Response> {
+  async getProducts({ limit = undefined, offset = undefined }: GetProductsRepository.Request): Promise<GetProductsRepository.Response> {
     const countSql = `
       select count(distinct p.id) as total
       from "Products" p
@@ -26,6 +26,10 @@ export class ProductRepository
       type: QueryTypes.SELECT,
       plain: true,
     })
+
+    const hasPagination = limit !== undefined && offset !== undefined
+
+    const paginationSql = hasPagination ? "limit :limit offset :offset" : ""
 
     const products = await this.sequelize.query<GetProductsRepository.QueryResponse>(
       `
@@ -43,14 +47,14 @@ export class ProductRepository
         select *
         from "Products"
         order by "createdAt" desc
-        limit :limit offset :offset
+        ${paginationSql}
       ) p
       left join "ProductIngredients" pi on pi."productId" = p.id
       left join "Ingredients" i on i.id = pi."ingredientId"
 	    order by p."createdAt" desc
     `, // Order by has to match the order in the subquery to ensure correct pagination when joining with ingredients
       {
-        replacements: { limit: request.limit, offset: request.offset },
+        replacements: { limit: limit, offset: offset },
         type: QueryTypes.SELECT,
         nest: true,
       },
@@ -60,8 +64,8 @@ export class ProductRepository
       return {
         data: [],
         total: countResult?.total || 0,
-        offset: request.offset,
-        limit: request.limit,
+        offset: offset,
+        limit: limit,
       }
     }
 
@@ -79,7 +83,7 @@ export class ProductRepository
         })
       }
       if (row.ingredient.id) {
-        productsMap.get(productId).ingredients.push({
+        productsMap.get(productId)!.ingredients.push({
           id: row.ingredient.id,
           name: row.ingredient.name,
           createdAt: row.ingredient.createdAt,
@@ -91,8 +95,8 @@ export class ProductRepository
     return {
       data: Array.from(productsMap.values()),
       total: countResult?.total || 0,
-      offset: request.offset,
-      limit: request.limit,
+      offset: offset,
+      limit: limit,
     }
   }
 

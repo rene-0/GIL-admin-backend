@@ -1,8 +1,10 @@
 import { Transaction } from "sequelize"
 import { Message } from "../../../domain/models/entities/Message"
+import { Order } from "../../../domain/models/entities/Order"
+import { ICanCreateOrder } from "../../../domain/use-cases/can/can-create-order"
+import { ICreateOrder } from "../../../domain/use-cases/order/create-order"
 import { IWhatsappMessageHandler } from "../../../domain/use-cases/whatsapp/whatsapp-message-handler"
-import { GeminiClient } from "../../../infrastructure/db/postgres/helpers/gemini/gemini-client"
-import { SYSTEM_INSTRUCTION } from "../../../infrastructure/db/postgres/helpers/gemini/systemInstruction"
+import { Content, GeminiClient } from "../../../infrastructure/db/postgres/helpers/gemini/gemini-client"
 import { RedisClient } from "../../../infrastructure/db/postgres/helpers/redis"
 import { SequelizeHelper } from "../../../infrastructure/db/postgres/helpers/sequelize-helper"
 import { FindOrCreateContactRepository } from "../../protocols/contact/find-or-create-contact"
@@ -10,7 +12,14 @@ import { FindOrCreateConversationRepository } from "../../protocols/conversation
 import { CreateMessageRepository } from "../../protocols/message/create-message-repository"
 import { FindConversationMessagesRepository } from "../../protocols/message/find-conversation-messages-repository"
 import { SendMessageRepository } from "../../protocols/message/send-message-repository"
+import { GetOrdersByContactIdRepository } from "../../protocols/order/get-orders-by-client-id-repository"
+import { GetProductsRepository } from "../../protocols/product/get-products-repository"
 import { FindWebhookEventByIdRepository } from "../../protocols/whatsapp/find-webhook-event-by-id"
+
+type GetGeminiAnswerResponse = {
+  message: Message
+  order?: Order
+}
 
 export class WhatsappMessageHandler implements IWhatsappMessageHandler {
   constructor(
@@ -18,6 +27,10 @@ export class WhatsappMessageHandler implements IWhatsappMessageHandler {
     private readonly messageRepository: CreateMessageRepository & FindConversationMessagesRepository & SendMessageRepository,
     private readonly contactsRepository: FindOrCreateContactRepository,
     private readonly conversationsRepository: FindOrCreateConversationRepository,
+    private readonly getProductsRepository: GetProductsRepository,
+    private readonly getOrdersByContactIdRepository: GetOrdersByContactIdRepository,
+    private readonly createOrder: ICreateOrder,
+    private readonly canCreateOrder: ICanCreateOrder,
   ) {}
   async receiveMessage(request: IWhatsappMessageHandler.Request): Promise<IWhatsappMessageHandler.Response> {
     const transaction = await SequelizeHelper.instance.sequelize.transaction()
@@ -39,7 +52,7 @@ export class WhatsappMessageHandler implements IWhatsappMessageHandler {
       const contacts = payload.entry[0].changes[0].value?.contacts
 
       if (!messages) {
-        console.log("WhatsApp non-message event:", JSON.stringify(payload, null, 2))
+        console.log("WhatsApp non-message event:" /*, JSON.stringify(payload, null, 2)*/)
         await transaction.commit()
         return
       }
@@ -66,7 +79,7 @@ export class WhatsappMessageHandler implements IWhatsappMessageHandler {
         throw new Error("Failed to find or create conversation for contact")
       }
 
-      let newMessages: IWhatsappMessageHandler.Response = []
+      const newMessages: Message[] = []
       for (const message of messages) {
         if (!this.isSupportedMessageType(message)) {
           console.log("Unsupported message type", JSON.stringify(message))
@@ -107,13 +120,13 @@ export class WhatsappMessageHandler implements IWhatsappMessageHandler {
         )
       }
 
-      // simple debounce. Todo: implementar uma solução mas robusta
+      // simple debounce. Todo: implementar uma solução mais robusta
       const myTimestamp = Date.now()
       const redis = RedisClient.getInstance().client
       const debounceKey = `last_msg_time:${contactId}`
       await redis.set(debounceKey, myTimestamp)
 
-      await new Promise((resolve) => setTimeout(resolve, 15000))
+      await new Promise((resolve) => setTimeout(resolve, 3000))
 
       const latestTimestamp = await redis.get(debounceKey)
       if (Number(latestTimestamp) !== myTimestamp) {
@@ -122,14 +135,20 @@ export class WhatsappMessageHandler implements IWhatsappMessageHandler {
         return
       }
       // simple debounce
+      let createdOrder: Order | undefined = undefined
 
       if (conversation.mode === "ai") {
         const iaAnswer = await this.getGeminiAnswer(conversation, contact, transaction)
-        newMessages.push(iaAnswer)
+        if (iaAnswer) {
+          newMessages.push(iaAnswer.message)
+          createdOrder = iaAnswer?.order
+        } else {
+          console.log("No answer maybe function call")
+        }
       }
 
       await transaction.commit()
-      return newMessages
+      return { messages: newMessages, order: createdOrder }
     } catch (error) {
       await transaction.rollback()
       console.log("Error processing incoming WhatsApp message:", error)
@@ -169,26 +188,57 @@ export class WhatsappMessageHandler implements IWhatsappMessageHandler {
     conversation: FindOrCreateConversationRepository.Response,
     contact: FindOrCreateContactRepository.Response,
     transaction: Transaction,
-  ): Promise<Message> {
+  ): Promise<GetGeminiAnswerResponse | undefined> {
     const reversedHistory = await this.messageRepository.findConversationMessages({ conversationId: conversation.id }, transaction)
     const conversationHistory = reversedHistory.reverse()
-    const generatedResponse = await new GeminiClient().generateContent(
-      conversationHistory.map(({ sender, content }) => ({ role: sender === "customer" ? "user" : "model", parts: [{ text: content }] })),
-      SYSTEM_INSTRUCTION,
-    )
+    const historyForGemini: Content[] = conversationHistory.map(({ sender, content }) => ({
+      role: sender === "customer" ? "user" : "model",
+      parts: [{ text: content }],
+    }))
 
-    console.log("Gemini generated response:", JSON.stringify(generatedResponse, null, 2))
+    const products = await this.getProductsRepository.getProducts({}) // To do: Maybe cache this in Redis for performance
+
+    const contactOrders = await this.getOrdersByContactIdRepository.getOrdersByContactId({ contactId: contact.id }) // To do: also cache this in Redis for performance
+
+    const generatedResponse = await new GeminiClient(products.data, contactOrders).generateContent(historyForGemini)
+
     if (!generatedResponse) {
       throw new Error("Failed to generate response from Gemini")
     }
 
-    if (generatedResponse.type !== "TEXT") {
-      throw new Error("Gemini response is text, expected a function call. Response: " + JSON.stringify(generatedResponse))
+    const textResponses = generatedResponse
+      .filter((part) => part.text)
+      .map((part) => part.text?.trim())
+      .filter(Boolean)
+    const finalTextResponse = textResponses.join("\n")
+
+    const createOrderFunctionCall = generatedResponse.find((part) => part?.functionCall?.name === "createOrder")
+    const createOrderArgs = createOrderFunctionCall?.functionCall?.args
+    let createdOrder: Order | undefined = undefined
+
+    if (createOrderFunctionCall && createOrderArgs) {
+      console.log("Gemini wants to call createOrder", JSON.stringify(createOrderFunctionCall, null, 2))
+      const canCreateOrder = await this.canCreateOrder.canCreateOrder({ contactId: contact.id })
+
+      if (canCreateOrder !== true) {
+        console.log("Cant create order, reason:", canCreateOrder)
+      } else {
+        createdOrder = await this.createOrder.createOrder({
+          adminId: undefined,
+          products: createOrderArgs.products,
+          contactId: contact.id,
+          conversationId: conversation.id,
+        })
+      }
+    }
+
+    if (!finalTextResponse) {
+      return undefined
     }
 
     const iaMessage = await this.messageRepository.sendMessage(
       {
-        content: generatedResponse.content,
+        content: finalTextResponse,
         adminId: undefined,
         contactId: contact.id,
         conversationId: conversation.id,
@@ -202,7 +252,7 @@ export class WhatsappMessageHandler implements IWhatsappMessageHandler {
       throw new Error("Failed to save AI message to database")
     }
 
-    return new Message(
+    const message = new Message(
       iaMessage.id,
       iaMessage.content,
       iaMessage.type,
@@ -214,5 +264,7 @@ export class WhatsappMessageHandler implements IWhatsappMessageHandler {
       iaMessage.createdAt,
       iaMessage.updatedAt,
     )
+
+    return { message, order: createdOrder }
   }
 }

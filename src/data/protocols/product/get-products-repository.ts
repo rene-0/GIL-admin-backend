@@ -6,8 +6,8 @@ export interface GetProductsRepository {
 
 export namespace GetProductsRepository {
   export type Request = {
-    offset: number
-    limit: number
+    offset?: number
+    limit?: number
   }
 
   export type QueryResponse = {
@@ -38,7 +38,7 @@ export namespace GetProductsRepository {
   export type Response = {
     data: ProductResponse[]
     total: number
-    offset: number
-    limit: number
+    offset: number | undefined
+    limit: number | undefined
   }
 }

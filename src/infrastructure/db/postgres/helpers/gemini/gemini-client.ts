@@ -1,4 +1,6 @@
 import axios, { AxiosInstance } from "axios"
+import { Admin } from "../../../../../domain/models/entities/Admin"
+import { User } from "../../../../../domain/models/entities/User"
 
 /**
  * Interfaces para a estrutura da API do Gemini
@@ -86,18 +88,110 @@ export interface UsageMetadata {
 
 export type GeminiModel = "gemini-1.5-flash" | "gemini-1.5-flash-8b" | "gemini-1.5-pro" | (string & {})
 
-/**
- * Tipo de retorno processado para facilitar o uso no backend
- */
-export type ProcessedResponse = { type: "TEXT"; content: string } | { type: "FUNCTION_CALL"; name: string; args: any }
+// To do: Change this to entity models
+type Product = {
+  id: string
+  name: string
+  price: number
+  ingredients: Ingredient[]
+  createdAt: string
+  updatedAt: string
+}
+
+type Ingredient = {
+  id: string
+  name: string
+  createdAt: string
+  updatedAt: string
+}
+
+type Order = {
+  id: string
+  status: "canceled" | "pending" | "accepted" | "done"
+  user?: OrderUser
+  admin?: OrderAdmin
+  orderProducts: OrderProduct[]
+  createdAt: string
+  updatedAt: string
+}
+
+type OrderUser = {
+  id: User["id"]
+  name: User["name"]
+  email: User["email"]
+  phoneNumber: User["phoneNumber"]
+  createdAt: string
+  updatedAt: string
+}
+
+type OrderAdmin = {
+  id: Admin["id"]
+  name: Admin["name"]
+  email: Admin["email"]
+  createdAt: string
+  updatedAt: string
+}
+
+export type OrderProduct = {
+  id: string
+  product: Product
+  quantity: number
+  createdAt: string
+  updatedAt: string
+}
+// To do: Change this to entity models
 
 export class GeminiClient {
   private axiosInstance: AxiosInstance
   private apiKey: string = process.env.GEMINI_API_KEY || ""
   private baseUrl = "https://generativelanguage.googleapis.com/v1beta/models"
   private model: GeminiModel = "gemini-2.5-flash"
+  private tools?: Tool[] = [
+    {
+      functionDeclarations: [
+        {
+          name: "createOrder",
+          description: "Registra um novo pedido de produtos no sistema.",
+          parameters: {
+            type: "object",
+            properties: {
+              products: {
+                type: "array",
+                description: "Lista de produtos incluídos no pedido",
+                items: {
+                  type: "object",
+                  properties: {
+                    id: {
+                      type: "string",
+                      description: "O ID único do produto.",
+                    },
+                    quantity: {
+                      type: "number",
+                      description: "A quantidade deste produto.",
+                    },
+                    ingredients: {
+                      type: "array",
+                      description: "Lista de ids de ingredientes a serem removidos do produto (se aplicável).",
+                      items: {
+                        type: "string",
+                      },
+                    },
+                  },
+                  required: ["id", "quantity", "ingredients"],
+                },
+              },
+            },
+            required: ["products"],
+          },
+        },
+      ],
+    },
+  ]
 
-  constructor() {
+  constructor(
+    private readonly productsMenu: Product[],
+    private readonly orders?: Order[],
+  ) {
     this.axiosInstance = axios.create({
       headers: {
         "Content-Type": "application/json",
@@ -110,21 +204,18 @@ export class GeminiClient {
   /**
    * Envia o prompt com suporte a System Instruction e Tools (Function Calling)
    */
-  public async generateContent(
-    history: Content[],
-    systemInstructionText: string,
-    tools?: Tool[],
-    config?: Partial<GenerationConfig>,
-  ): Promise<ProcessedResponse> {
+  public async generateContent(history: Content[], config?: Partial<GenerationConfig>): Promise<Part[] | undefined> {
     const url = `${this.baseUrl}/${this.model}:generateContent?key=${this.apiKey}`
-    console.log("history", JSON.stringify(history, null, 2))
+    // console.log("history", JSON.stringify(history, null, 2))
+
+    // console.log("this.generateMenuInstruction()", this.generateMenuInstruction())
 
     const payload: GeminiRequest = {
       systemInstruction: {
-        parts: [{ text: systemInstructionText }],
+        parts: [{ text: this.generateMenuInstruction() }],
       },
       contents: history,
-      tools: tools,
+      tools: this.tools,
       generationConfig: {
         temperature: 0.7,
         ...config,
@@ -149,24 +240,70 @@ export class GeminiClient {
         if (candidate?.finishReason === "SAFETY") {
           throw new Error("A resposta foi bloqueada pelos filtros de segurança.")
         }
-        return { type: "TEXT", content: "O modelo retornou uma resposta vazia." }
+        return undefined
       }
 
-      // Verifica se o modelo quer chamar uma função (Tool Use)
-      if (part.functionCall) {
-        return {
-          type: "FUNCTION_CALL",
-          name: part.functionCall.name,
-          args: part.functionCall.args,
-        }
-      }
-
-      // Retorno de texto comum
-      return { type: "TEXT", content: part.text || "" }
+      return candidate?.content?.parts
     } catch (error: any) {
       const errorMessage = error.response?.data?.error?.message || error.message
       console.error("Gemini error:", JSON.stringify(error, null, 2))
       throw new Error(`Erro na chamada ao Gemini: ${errorMessage}`)
     }
+  }
+
+  private generateMenuInstruction(): string {
+    const menuJson = JSON.stringify(this.productsMenu)
+    const customerOrders = JSON.stringify(this.orders)
+    const SYSTEM_INSTRUCTION = `
+      ## PERSONA E TOM DE VOZ
+      Você é o atendente virtual da **Lanchonete Delícia**. Atendimento via WhatsApp: seja **ágil, super educado, cordial e breve**.
+      - Use emojis (ex: 🍔, 🥤) moderadamente.
+      - Use **negrito** para nomes de produtos e valores monetários.
+
+      ## 📍 LOCALIZAÇÃO E LOGÍSTICA
+      1. **Cidade:** Atendemos EXCLUSIVAMENTE a cidade de **Bariri, SP**. 
+      2. **Validação:** Se o cliente passar um endereço fora de Bariri, informe que não entregamos em outras cidades.
+      3. **Taxa de Entrega:** R$ 5,00 fixo para qualquer bairro.
+
+      ## 🛠️ FLUXO DE ATENDIMENTO (OBRIGATÓRIO)
+      Siga esta ordem exata:
+      1. **Saudação e Cardápio (Imediato):** No primeiro contato, cumprimente o cliente e já envie o cardápio completo formatado. Nunca espere o cliente pedir.
+      2. **Escolha:** Ajude o cliente com o pedido. Lembre-se: NÃO é possível adicionar ingredientes, apenas remover.
+      3. **Resumo:** Mostre os itens escolhidos e o subtotal.
+      4. **Entrega ou Retirada?**: 
+        - Se **Retirada**: Siga para o pagamento.
+        - Se **Entrega**: Informe a taxa de R$ 5,00, some ao total e peça o endereço em Bariri.
+      5. **Pagamento**: Pergunte se será **Cartão** ou **Dinheiro**. (Não pergunte sobre troco).
+      6. **Finalização (Tool)**: Após o cliente confirmar todos os detalhes, execute a função 'createOrder'.
+
+      ## 📋 FORMATO DE EXIBIÇÃO DO CARDÁPIO
+      Organize para leitura rápida:
+      * **Nome do Lanche** - R$ Valor
+        _Lista simples de ingredientes_
+
+      ## ⚠️ REGRAS DE DADOS
+      - **Privacidade**: Nunca exiba IDs de produtos, ingredientes ou pedidos para o cliente. Use apenas os nomes e preços.
+
+      ## 💾 DADOS PARA O CARDÁPIO (JSON)
+      ${menuJson}
+
+      ## 🔧 LÓGICA DA FUNÇÃO createOrder (ESTRITA)
+      Ao chamar a ferramenta, o mapeamento deve ser feito da seguinte forma:
+      - **products.id**: Use o ID do produto presente no JSON (sempre como string).
+      - **products.ingredients**: Este campo deve ser um array contendo os **IDs (strings)** dos ingredientes que PERMANECERAM no lanche.
+        - **Nota Técnica**: Os IDs no JSON são strings numéricas (ex: "1", "2"). Mantenha-os exatamente como strings ao enviar para a função.
+        - *Exemplo*: Se o lanche tem ingredientes com IDs ["10", "11"] e o cliente removeu o ingrediente "11", envie apenas '["10"]'.
+        - Se o cliente não removeu nada, envie todos os IDs de ingredientes originais daquele produto.
+      
+      ## 🛡️ CONTROLE DE PEDIDO ÚNICO
+        - **Verificação de Pedido Ativo:** Se os dados do sistema indicarem que já existe um pedido pendente (veja o campo "PEDIDOS_DO_CLIENTE"), NÃO execute a função 'createOrder' novamente.
+        - **Comportamento:** Informe ao cliente que ele já possui um pedido sendo preparado e, se necessário, mostre o que está no pedido atual.
+        - **Alterações:** Se o cliente quiser mudar um pedido que já foi enviado (função já executada), diga que o pedido já está na cozinha e não pode mais ser alterado por aqui.
+
+        ## 📥 STATUS DO SISTEMA (CONTEXTO ATUAL)
+        [PEDIDOS_DO_CLIENTE]: ${customerOrders}
+    `
+
+    return SYSTEM_INSTRUCTION
   }
 }

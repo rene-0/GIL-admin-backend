@@ -1,12 +1,23 @@
 import { QueryTypes } from "sequelize"
 import { CreateOrderRepository } from "../../../../data/protocols/order/create-order-repository"
 import { DeleteOrderRepository } from "../../../../data/protocols/order/delete-order-repository"
+import { FindContactPendingOrdersRepository } from "../../../../data/protocols/order/find-contact-pending-orders-repository"
 import { GetOrderRepository } from "../../../../data/protocols/order/get-order-repository"
+import { GetOrdersByContactIdRepository } from "../../../../data/protocols/order/get-orders-by-client-id-repository"
 import { GetOrdersRepository } from "../../../../data/protocols/order/get-orders-repository"
 import { UpdateOrderRepository } from "../../../../data/protocols/order/update-order-repository"
 import { SequelizeHelper } from "../helpers/sequelize-helper"
 
-export class OrderRepository implements CreateOrderRepository, DeleteOrderRepository, GetOrderRepository, GetOrdersRepository, UpdateOrderRepository {
+export class OrderRepository
+  implements
+    CreateOrderRepository,
+    DeleteOrderRepository,
+    GetOrderRepository,
+    GetOrdersByContactIdRepository,
+    GetOrdersRepository,
+    UpdateOrderRepository,
+    FindContactPendingOrdersRepository
+{
   constructor(private readonly sequelize = SequelizeHelper.instance.sequelize) {}
   async updateOrder(request: UpdateOrderRepository.Request): Promise<UpdateOrderRepository.Response> {
     const [order] = await this.sequelize.query<{ id: string }>(
@@ -214,12 +225,15 @@ export class OrderRepository implements CreateOrderRepository, DeleteOrderReposi
     try {
       // Insert order
       const [order] = await this.sequelize.query<{ id: string }>(
-        `INSERT INTO "Orders" (status, "userId", "createdAt", "updatedAt")
-         VALUES (:status, :userId, NOW(), NOW())
+        `INSERT INTO "Orders" (status, "userId", "adminId", "conversationId", "contactId", "createdAt", "updatedAt")
+         VALUES (:status, :userId, :adminId, :conversationId, :contactId, NOW(), NOW())
          RETURNING id`,
         {
           replacements: {
-            userId: request.userId,
+            ...(request?.userId ? { userId: request?.userId } : { userId: null }),
+            ...(request?.adminId ? { adminId: request?.adminId } : { adminId: null }),
+            ...(request?.conversationId ? { conversationId: request?.conversationId } : { conversationId: null }),
+            ...(request?.contactId ? { contactId: request?.contactId } : { contactId: null }),
             status: request.status,
           },
           type: QueryTypes.SELECT,
@@ -304,5 +318,195 @@ export class OrderRepository implements CreateOrderRepository, DeleteOrderReposi
       await transaction.rollback()
       throw error
     }
+  }
+
+  async getOrdersByContactId(request: GetOrdersByContactIdRepository.Request): Promise<GetOrdersByContactIdRepository.Response> {
+    const orders = await this.sequelize.query<GetOrdersByContactIdRepository.QueryResponse>(
+      `SELECT
+          o.id as "order.id",
+          o.status as "order.status",
+          o."createdAt" as "order.createdAt",
+          o."updatedAt" as "order.updatedAt",
+          op.id as "orderProduct.id",
+          op.quantity as "orderProduct.quantity",
+          i.id as "orderProduct.ingredient.id",
+          i.name as "orderProduct.ingredient.name",
+          i."createdAt" as "orderProduct.ingredient.createdAt",
+          i."updatedAt" as "orderProduct.ingredient.updatedAt",
+          op."createdAt" as "orderProduct.createdAt",
+          op."updatedAt" as "orderProduct.updatedAt",
+          p.id as "product.id",
+          p.name as "product.name",
+          p.price as "product.price",
+          p."createdAt" as "product.createdAt",
+          p."updatedAt" as "product.updatedAt",
+          u.id as "user.id",
+          u.name as "user.name",
+          u.email as "user.email",
+          u."phoneNumber" as "user.phoneNumber",
+          u."createdAt" as "user.createdAt",
+          u."updatedAt" as "user.updatedAt",
+          a.id as "admin.id",
+          a.name as "admin.name",
+          a.email as "admin.email",
+          a."createdAt" as "admin.createdAt",
+          a."updatedAt" as "admin.updatedAt"
+        FROM "Orders" o
+        INNER JOIN "OrderProducts" op ON o.id = op."orderId"
+        INNER JOIN "Products" p ON p.id = op."productId"
+        LEFT JOIN "Users" u ON u.id = o."userId"
+        LEFT JOIN "Admins" a ON a.id = o."adminId"
+        INNER JOIN "OrderProductsIngredients" opi ON op.id = opi."orderProductId"  
+        INNER JOIN "Ingredients" i ON i.id = opi."ingredientId"
+        WHERE o."contactId" = :contactId`,
+      {
+        replacements: { contactId: request.contactId },
+        type: QueryTypes.SELECT,
+        nest: true,
+      },
+    )
+
+    if (!orders || !Array.isArray(orders) || orders.length === 0) {
+      return []
+    }
+
+    // Group by order.id
+    const orderMap = new Map<
+      string,
+      Omit<GetOrdersByContactIdRepository.Response[number], "orderProducts"> & {
+        orderProducts: Map<string, GetOrdersByContactIdRepository.Response[number]["orderProducts"][number]>
+      }
+    >()
+    for (const row of orders) {
+      const orderId = row.order.id
+      if (!orderMap.has(orderId)) {
+        const orderProductsMap = new Map<string, GetOrdersByContactIdRepository.Response[number]["orderProducts"][number]>()
+        orderMap.set(orderId, {
+          id: row.order.id,
+          status: row.order.status,
+          ...(row.user?.id ? { user: row.user } : {}),
+          ...(row.admin?.id ? { admin: row.admin } : {}),
+          orderProducts: orderProductsMap,
+          createdAt: row.order.createdAt,
+          updatedAt: row.order.updatedAt,
+        })
+      }
+      const order = orderMap.get(orderId)!
+      const orderProductId = row.orderProduct.id
+      if (!order.orderProducts.has(orderProductId)) {
+        order.orderProducts.set(orderProductId, {
+          id: row.orderProduct.id,
+          product: { ...row.product, ingredients: [] },
+          quantity: row.orderProduct.quantity,
+          createdAt: row.orderProduct.createdAt,
+          updatedAt: row.orderProduct.updatedAt,
+        })
+      }
+      order.orderProducts.get(orderProductId)!.product.ingredients.push({
+        id: row.orderProduct.ingredient.id,
+        name: row.orderProduct.ingredient.name,
+        createdAt: row.orderProduct.ingredient.createdAt,
+        updatedAt: row.orderProduct.ingredient.updatedAt,
+      })
+    }
+
+    const ret = Array.from(orderMap.values()).map((order) => ({ ...order, orderProducts: Array.from(order.orderProducts.values()) }))
+    return ret
+  }
+
+  // To do: implement a better way to get filtered orders than coping the same query with minor changes
+  async findContactPendingOrders(request: FindContactPendingOrdersRepository.Request): Promise<FindContactPendingOrdersRepository.Response> {
+    const orders = await this.sequelize.query<FindContactPendingOrdersRepository.QueryResponse>(
+      `SELECT
+          o.id as "order.id",
+          o.status as "order.status",
+          o."createdAt" as "order.createdAt",
+          o."updatedAt" as "order.updatedAt",
+          op.id as "orderProduct.id",
+          op.quantity as "orderProduct.quantity",
+          i.id as "orderProduct.ingredient.id",
+          i.name as "orderProduct.ingredient.name",
+          i."createdAt" as "orderProduct.ingredient.createdAt",
+          i."updatedAt" as "orderProduct.ingredient.updatedAt",
+          op."createdAt" as "orderProduct.createdAt",
+          op."updatedAt" as "orderProduct.updatedAt",
+          p.id as "product.id",
+          p.name as "product.name",
+          p.price as "product.price",
+          p."createdAt" as "product.createdAt",
+          p."updatedAt" as "product.updatedAt",
+          u.id as "user.id",
+          u.name as "user.name",
+          u.email as "user.email",
+          u."phoneNumber" as "user.phoneNumber",
+          u."createdAt" as "user.createdAt",
+          u."updatedAt" as "user.updatedAt",
+          a.id as "admin.id",
+          a.name as "admin.name",
+          a.email as "admin.email",
+          a."createdAt" as "admin.createdAt",
+          a."updatedAt" as "admin.updatedAt"
+        FROM "Orders" o
+        INNER JOIN "OrderProducts" op ON o.id = op."orderId"
+        INNER JOIN "Products" p ON p.id = op."productId"
+        LEFT JOIN "Users" u ON u.id = o."userId"
+        LEFT JOIN "Admins" a ON a.id = o."adminId"
+        INNER JOIN "OrderProductsIngredients" opi ON op.id = opi."orderProductId"  
+        INNER JOIN "Ingredients" i ON i.id = opi."ingredientId"
+        WHERE o."contactId" = :contactId
+        AND o.status = 'pending'`,
+      {
+        replacements: { contactId: request.contactId },
+        type: QueryTypes.SELECT,
+        nest: true,
+      },
+    )
+
+    if (!orders || !Array.isArray(orders) || orders.length === 0) {
+      return []
+    }
+
+    // Group by order.id
+    const orderMap = new Map<
+      string,
+      Omit<FindContactPendingOrdersRepository.Response[number], "orderProducts"> & {
+        orderProducts: Map<string, FindContactPendingOrdersRepository.Response[number]["orderProducts"][number]>
+      }
+    >()
+    for (const row of orders) {
+      const orderId = row.order.id
+      if (!orderMap.has(orderId)) {
+        const orderProductsMap = new Map<string, FindContactPendingOrdersRepository.Response[number]["orderProducts"][number]>()
+        orderMap.set(orderId, {
+          id: row.order.id,
+          status: row.order.status,
+          ...(row.user?.id ? { user: row.user } : {}),
+          ...(row.admin?.id ? { admin: row.admin } : {}),
+          orderProducts: orderProductsMap,
+          createdAt: row.order.createdAt,
+          updatedAt: row.order.updatedAt,
+        })
+      }
+      const order = orderMap.get(orderId)!
+      const orderProductId = row.orderProduct.id
+      if (!order.orderProducts.has(orderProductId)) {
+        order.orderProducts.set(orderProductId, {
+          id: row.orderProduct.id,
+          product: { ...row.product, ingredients: [] },
+          quantity: row.orderProduct.quantity,
+          createdAt: row.orderProduct.createdAt,
+          updatedAt: row.orderProduct.updatedAt,
+        })
+      }
+      order.orderProducts.get(orderProductId)!.product.ingredients.push({
+        id: row.orderProduct.ingredient.id,
+        name: row.orderProduct.ingredient.name,
+        createdAt: row.orderProduct.ingredient.createdAt,
+        updatedAt: row.orderProduct.ingredient.updatedAt,
+      })
+    }
+
+    const ret = Array.from(orderMap.values()).map((order) => ({ ...order, orderProducts: Array.from(order.orderProducts.values()) }))
+    return ret
   }
 }
