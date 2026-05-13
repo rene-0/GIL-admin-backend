@@ -1,4 +1,5 @@
 import { Admin } from "../../../domain/models/entities/Admin"
+import { Contact } from "../../../domain/models/entities/Contact"
 import { Order } from "../../../domain/models/entities/Order"
 import { User } from "../../../domain/models/entities/User"
 
@@ -14,6 +15,7 @@ export namespace GetOrderRepository {
     status: Order["status"]
     user?: OrderUser
     admin?: OrderAdmin
+    contact?: OrderContact
     orderProducts: OrderProduct[]
     createdAt: string
     updatedAt: string
@@ -36,6 +38,7 @@ export namespace GetOrderRepository {
     }
     user?: OrderUser
     admin?: OrderAdmin
+    contact?: OrderContact
     orderProduct: {
       id: string
       quantity: number
@@ -59,6 +62,14 @@ export namespace GetOrderRepository {
     id: Admin["id"]
     name: Admin["name"]
     email: Admin["email"]
+    createdAt: string
+    updatedAt: string
+  }
+
+  type OrderContact = {
+    id: Contact["id"]
+    name: Contact["name"]
+    phoneNumber: Contact["phoneNumber"]
     createdAt: string
     updatedAt: string
   }

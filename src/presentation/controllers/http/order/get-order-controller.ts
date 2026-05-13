@@ -22,6 +22,8 @@ export class GetOrderController implements HttpController {
         id: orderJson.id,
         status: orderJson.status,
         admin: orderJson.admin,
+        contact: orderJson.contact,
+        total: orderJson.total,
         products: orderJson.orderProducts.map((orderProduct) => ({
           id: orderProduct.product.id,
           name: orderProduct.product.name,
@@ -48,7 +50,9 @@ export namespace GetOrderController {
     status: string
     admin?: Admin
     user?: User
+    contact?: Contact
     products: Product[]
+    total: number
     createdAt: string
     updatedAt: string
   }
@@ -81,6 +85,14 @@ export namespace GetOrderController {
     id: string
     name: string
     email: string
+    phoneNumber: string
+    createdAt: string
+    updatedAt: string
+  }
+
+  type Contact = {
+    id: string
+    name: string
     phoneNumber: string
     createdAt: string
     updatedAt: string

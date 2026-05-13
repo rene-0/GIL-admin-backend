@@ -1,22 +1,35 @@
+import { Request } from "express"
 import { IGetOrders } from "../../../../domain/use-cases/order/get-orders"
-import { ok, serverError } from "../../../helpers/http-helper"
+import { badRequest, ok, serverError } from "../../../helpers/http-helper"
 import { HttpResponse } from "../../../protocols/http/http"
 import { HttpController } from "../../../protocols/http/http-controller"
+import { ISchemaValidator } from "../../../validation/schema-validator"
 
 export class GetOrdersController implements HttpController {
-  constructor(private readonly getOrders: IGetOrders) {}
+  constructor(
+    private readonly getOrders: IGetOrders,
+    private readonly validator: ISchemaValidator,
+  ) {}
 
-  async handle(): Promise<HttpResponse<GetOrdersController.Response>> {
+  async handle(request: GetOrdersController.HttpRequest): Promise<HttpResponse<GetOrdersController.Response>> {
     try {
-      const orders = await this.getOrders.getOrders()
+      const { isValid, errors, value } = this.validator.validate(request.query)
+      if (!isValid) {
+        return badRequest(errors)
+      }
 
-      return ok(
-        orders.map((order) => {
+      const { offset, limit } = value
+      const result = await this.getOrders.getOrders({ offset, limit })
+
+      return ok({
+        data: result.data.map((order) => {
           const orderJson = order.toJson()
           return {
             id: orderJson.id,
             status: orderJson.status,
             admin: orderJson.admin,
+            contact: orderJson.contact,
+            total: orderJson.total,
             products: orderJson.orderProducts.map((orderProduct) => ({
               id: orderProduct.product.id,
               name: orderProduct.product.name,
@@ -30,7 +43,13 @@ export class GetOrdersController implements HttpController {
             updatedAt: orderJson.updatedAt,
           }
         }),
-      )
+        pagination: {
+          total: result.total,
+          offset: result.offset ?? 0,
+          limit: result.limit ?? 0,
+          pages: Math.ceil(result.total / (result.limit ?? 1)),
+        },
+      })
     } catch (error) {
       return serverError(error)
     }
@@ -38,13 +57,27 @@ export class GetOrdersController implements HttpController {
 }
 
 export namespace GetOrdersController {
-  export type Response = Order[]
+  export type HttpRequest = Request<any, any, any, { offset?: number; limit?: number }>
+
+  export type Response = {
+    data: Order[]
+    pagination: Pagination
+  }
+
+  type Pagination = {
+    total: number
+    offset: number
+    limit: number
+    pages: number
+  }
 
   type Order = {
     id: string
     status: string
     admin?: Admin
     user?: User
+    contact?: Contact
+    total: number
     products: Product[]
     createdAt: string
     updatedAt: string
@@ -78,6 +111,14 @@ export namespace GetOrdersController {
     id: string
     name: string
     email: string
+    phoneNumber: string
+    createdAt: string
+    updatedAt: string
+  }
+
+  type Contact = {
+    id: string
+    name: string
     phoneNumber: string
     createdAt: string
     updatedAt: string

@@ -1,23 +1,19 @@
-import { Date } from "../value-objects/Date"
 import { Admin } from "./Admin"
+import { Contact } from "./Contact"
 import { OrderProduct } from "./OrderProduct"
 import { User } from "./User"
 
 export class Order {
-  private _updatedAt: Date
-  private _createdAt: Date
   constructor(
     private readonly _id: string,
     private readonly _status: "canceled" | "pending" | "accepted" | "done",
     private readonly _orderProducts: OrderProduct[],
-    createdAt: string,
-    updatedAt: string,
+    private _createdAt: string,
+    private _updatedAt: string,
     private readonly _user?: User,
     private readonly _admin?: Admin,
-  ) {
-    this._createdAt = new Date(createdAt)
-    this._updatedAt = new Date(updatedAt)
-  }
+    private readonly _contact?: Contact,
+  ) {}
 
   get id() {
     return this._id
@@ -31,6 +27,9 @@ export class Order {
   get admin() {
     return this._admin
   }
+  get contact() {
+    return this._contact
+  }
   get orderProducts() {
     return this._orderProducts
   }
@@ -41,15 +40,25 @@ export class Order {
     return this._updatedAt
   }
 
+  get total() {
+    let total = 0
+    this._orderProducts.forEach((orderProduct) => {
+      total += orderProduct.product.price * orderProduct.quantity
+    })
+    return total
+  }
+
   toJson() {
     return {
       id: this._id,
       status: this._status,
       user: this._user?.toJson(),
       admin: this._admin?.toJson(),
+      contact: this._contact?.toJson(),
+      total: this.total,
       orderProducts: this._orderProducts.map((orderProduct) => orderProduct.toJson()),
-      createdAt: this._createdAt.formattedDate,
-      updatedAt: this._updatedAt.formattedDate,
+      createdAt: this._createdAt,
+      updatedAt: this._updatedAt,
     }
   }
 }

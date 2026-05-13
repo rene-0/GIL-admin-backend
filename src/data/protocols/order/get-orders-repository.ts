@@ -1,18 +1,30 @@
 import { Admin } from "../../../domain/models/entities/Admin"
+import { Contact } from "../../../domain/models/entities/Contact"
 import { User } from "../../../domain/models/entities/User"
 
 export interface GetOrdersRepository {
-  getOrders: () => Promise<GetOrdersRepository.Response>
+  getOrders: (request: GetOrdersRepository.Request) => Promise<GetOrdersRepository.Response>
 }
 
 export namespace GetOrdersRepository {
-  export type Response = Order[]
+  export type Request = {
+    offset?: number
+    limit?: number
+  }
 
-  type Order = {
+  export type Response = {
+    data: Order[]
+    total: number
+    offset?: number
+    limit?: number
+  }
+
+  export type Order = {
     id: string
     status: "canceled" | "pending" | "accepted" | "done"
     user?: OrderUser
     admin?: OrderAdmin
+    contact?: OrderContact
     orderProducts: OrderProduct[]
     createdAt: string
     updatedAt: string
@@ -35,6 +47,7 @@ export namespace GetOrdersRepository {
     }
     user?: OrderUser
     admin?: OrderAdmin
+    contact?: OrderContact
     orderProduct: {
       id: string
       quantity: number
@@ -58,6 +71,14 @@ export namespace GetOrdersRepository {
     id: Admin["id"]
     name: Admin["name"]
     email: Admin["email"]
+    createdAt: string
+    updatedAt: string
+  }
+
+  type OrderContact = {
+    id: Contact["id"]
+    name: Contact["name"]
+    phoneNumber: Contact["phoneNumber"]
     createdAt: string
     updatedAt: string
   }

@@ -1,7 +1,10 @@
+import { Admin } from "../../../domain/models/entities/Admin"
+import { Contact } from "../../../domain/models/entities/Contact"
 import { Ingredient } from "../../../domain/models/entities/Ingredient"
 import { Order } from "../../../domain/models/entities/Order"
 import { OrderProduct } from "../../../domain/models/entities/OrderProduct"
 import { Product } from "../../../domain/models/entities/Product"
+import { User } from "../../../domain/models/entities/User"
 import { ICreateOrder } from "../../../domain/use-cases/order/create-order"
 import { CreateOrderRepository } from "../../protocols/order/create-order-repository"
 import { GetOrderRepository } from "../../protocols/order/get-order-repository"
@@ -55,7 +58,13 @@ export class CreateOrder implements ICreateOrder {
       ),
       order.createdAt,
       order.updatedAt,
-      undefined,
+      order?.user?.id
+        ? new User(order.user.id, order.user.name, order.user.email, "", order.user.phoneNumber, order.user.createdAt, order.user.updatedAt)
+        : undefined,
+      order?.admin?.id ? new Admin(order.admin.id, order.admin.name, order.admin.email, "", order.admin.createdAt, order.admin.updatedAt) : undefined,
+      order?.contact?.id
+        ? new Contact(order.contact.id, order.contact.name, order.contact.phoneNumber, order.contact.createdAt, order.contact.updatedAt)
+        : undefined,
     )
   }
 }

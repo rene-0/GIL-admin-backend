@@ -1,4 +1,5 @@
 import { Admin } from "../../../domain/models/entities/Admin"
+import { Contact } from "../../../domain/models/entities/Contact"
 import { Ingredient } from "../../../domain/models/entities/Ingredient"
 import { Order } from "../../../domain/models/entities/Order"
 import { OrderProduct } from "../../../domain/models/entities/OrderProduct"
@@ -55,6 +56,9 @@ export class UpdateOrder implements IUpdateOrder {
         ? new User(order.user.id, order.user.name, order.user.email, "", order.user.phoneNumber, order.user.createdAt, order.user.updatedAt)
         : undefined,
       order?.admin?.id ? new Admin(order.admin.id, order.admin.name, order.admin.email, "", order.admin.createdAt, order.admin.updatedAt) : undefined,
+      order?.contact?.id
+        ? new Contact(order.contact.id, order.contact.name, order.contact.phoneNumber, order.contact.createdAt, order.contact.updatedAt)
+        : undefined,
     )
   }
 }

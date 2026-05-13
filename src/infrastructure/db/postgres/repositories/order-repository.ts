@@ -37,7 +37,16 @@ export class OrderRepository
     return order?.id
   }
 
-  async getOrders(): Promise<GetOrdersRepository.Response> {
+  async getOrders(request: GetOrdersRepository.Request): Promise<GetOrdersRepository.Response> {
+    const { offset, limit } = request
+
+    const [{ total }] = await this.sequelize.query<{ total: number }>(`SELECT COUNT(*)::int as total FROM "Orders"`, {
+      type: QueryTypes.SELECT,
+    })
+
+    const hasPagination = typeof limit === "number" && limit > 0
+    const paginationSql = hasPagination ? "LIMIT :limit OFFSET :offset" : ""
+
     const orders = await this.sequelize.query<GetOrdersRepository.QueryResponse>(
       `SELECT
           o.id as "order.id",
@@ -67,40 +76,64 @@ export class OrderRepository
           a.name as "admin.name",
           a.email as "admin.email",
           a."createdAt" as "admin.createdAt",
-          a."updatedAt" as "admin.updatedAt"
-        FROM "Orders" o
+          a."updatedAt" as "admin.updatedAt",
+          c."id" as "contact.id",
+          c."name" as "contact.name",
+          c."phoneNumber" as "contact.phoneNumber",
+          c."createdAt" as "contact.createdAt",
+          c."updatedAt" as "contact.updatedAt"
+        FROM (
+          SELECT id, status, "userId", "adminId", "contactId", "createdAt", "updatedAt"
+          FROM "Orders"
+          ORDER BY "createdAt" DESC, id DESC
+          ${paginationSql}
+        ) o
         INNER JOIN "OrderProducts" op ON o.id = op."orderId"
         INNER JOIN "Products" p ON p.id = op."productId"
         LEFT JOIN "Users" u ON u.id = o."userId"
         LEFT JOIN "Admins" a ON a.id = o."adminId"
-        INNER JOIN "OrderProductsIngredients" opi ON op.id = opi."orderProductId"  
-        INNER JOIN "Ingredients" i ON i.id = opi."ingredientId"`,
+        LEFT JOIN "Contacts" c ON c.id = o."contactId"
+        LEFT JOIN "OrderProductsIngredients" opi ON op.id = opi."orderProductId"
+        LEFT JOIN "Ingredients" i ON i.id = opi."ingredientId"
+        ORDER BY o."createdAt" DESC, o.id DESC`,
       {
+        replacements: {
+          offset: offset ?? 0,
+          limit,
+        },
         type: QueryTypes.SELECT,
         nest: true,
       },
     )
 
     if (!orders || !Array.isArray(orders) || orders.length === 0) {
-      return []
+      return {
+        data: [],
+        total,
+        offset: offset ?? 0,
+        limit,
+      }
     }
+
+    console.log(JSON.stringify(orders, null, 2))
 
     // Group by order.id
     const orderMap = new Map<
       string,
-      Omit<GetOrdersRepository.Response[number], "orderProducts"> & {
-        orderProducts: Map<string, GetOrdersRepository.Response[number]["orderProducts"][number]>
+      Omit<GetOrdersRepository.Response["data"][number], "orderProducts"> & {
+        orderProducts: Map<string, GetOrdersRepository.Response["data"][number]["orderProducts"][number]>
       }
     >()
     for (const row of orders) {
       const orderId = row.order.id
       if (!orderMap.has(orderId)) {
-        const orderProductsMap = new Map<string, GetOrdersRepository.Response[number]["orderProducts"][number]>()
+        const orderProductsMap = new Map<string, GetOrdersRepository.Response["data"][number]["orderProducts"][number]>()
         orderMap.set(orderId, {
           id: row.order.id,
           status: row.order.status,
           ...(row.user?.id ? { user: row.user } : {}),
           ...(row.admin?.id ? { admin: row.admin } : {}),
+          ...(row.contact?.id ? { contact: row.contact } : {}),
           orderProducts: orderProductsMap,
           createdAt: row.order.createdAt,
           updatedAt: row.order.updatedAt,
@@ -126,7 +159,12 @@ export class OrderRepository
     }
 
     const ret = Array.from(orderMap.values()).map((order) => ({ ...order, orderProducts: Array.from(order.orderProducts.values()) }))
-    return ret
+    return {
+      data: ret,
+      total,
+      offset: offset ?? 0,
+      limit,
+    }
   }
 
   async getOrder(request: GetOrderRepository.Request): Promise<GetOrderRepository.Response> {
@@ -159,12 +197,18 @@ export class OrderRepository
           a.name as "admin.name",
           a.email as "admin.email",
           a."createdAt" as "admin.createdAt",
-          a."updatedAt" as "admin.updatedAt"
+          a."updatedAt" as "admin.updatedAt",
+          c."id" as "contact.id",
+          c."name" as "contact.name",
+          c."phoneNumber" as "contact.phoneNumber",
+          c."createdAt" as "contact.createdAt",
+          c."updatedAt" as "contact.updatedAt"
         FROM "Orders" o
         INNER JOIN "OrderProducts" op ON o.id = op."orderId"
         INNER JOIN "Products" p ON p.id = op."productId"
         LEFT JOIN "Users" u ON u.id = o."userId"
         LEFT JOIN "Admins" a ON a.id = o."adminId"
+        LEFT JOIN "Contacts" c ON c.id = o."contactId"
         INNER JOIN "OrderProductsIngredients" opi ON op.id = opi."orderProductId"  
         INNER JOIN "Ingredients" i ON i.id = opi."ingredientId"
         WHERE o.id = :orderId`,
@@ -192,6 +236,7 @@ export class OrderRepository
       status: order.order.status,
       ...(order.user?.id ? { user: order.user } : {}),
       ...(order.admin?.id ? { admin: order.admin } : {}),
+      ...(order.contact?.id ? { contact: order.contact } : {}),
       orderProducts: [],
       createdAt: order.order.createdAt,
       updatedAt: order.order.updatedAt,
