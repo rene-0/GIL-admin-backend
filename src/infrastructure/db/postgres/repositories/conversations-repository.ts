@@ -25,7 +25,6 @@ export class ConversationsRepository
     transaction?: Transaction,
   ): Promise<FindOrCreateConversationRepository.Response | null> {
     const existingConversation = await this.findConversationByContactId({ contactId }, transaction)
-    // console.log("existingConversation", existingConversation)
     if (existingConversation && existingConversation.status === "open") {
       return existingConversation
     }
@@ -54,13 +53,57 @@ export class ConversationsRepository
 
   async findConversationById({ id }: FindConversationByIdRepository.Request): Promise<FindConversationByIdRepository.Response | null> {
     return await this.sequelize.query<FindConversationByIdRepository.Response>(
-      'select id, "contactId", "adminId", status, mode, "createdAt", "updatedAt" from "Conversations" where id = :id',
+      `select
+          c.id,
+          c."contactId",
+          c."adminId",
+          c.status,
+          c.mode,
+          c."createdAt",
+          c."updatedAt",
+          co."id" as "contact.id",
+          co."name" as "contact.name",
+          co."phoneNumber" as "contact.phoneNumber",
+          co."createdAt" as "contact.createdAt",
+          co."updatedAt" as "contact.updatedAt",
+          m.id as "latestMessage.id",
+          m.content as "latestMessage.content",
+          m.type as "latestMessage.type",
+          m."from" as "latestMessage.from",
+          m."contactId" as "latestMessage.contactId",
+          m."adminId" as "latestMessage.adminId",
+          m."conversationId" as "latestMessage.conversationId",
+          m.sender as "latestMessage.sender",
+          m."createdAt" as "latestMessage.createdAt",
+          m."updatedAt" as "latestMessage.updatedAt"
+        from "Conversations" c
+        inner join "Contacts" co on (co.id = c."contactId")
+        left join lateral (
+          select
+            id,
+            content,
+            type,
+            "from",
+            "contactId",
+            "adminId",
+            "conversationId",
+            sender,
+            "createdAt",
+            "updatedAt"
+          from "Messages"
+          where "conversationId" = c.id
+          order by "createdAt" desc, id desc
+          limit 1
+        ) m on true
+        where c.id = :id
+      `,
       {
         replacements: {
           id,
         },
         type: QueryTypes.SELECT,
         plain: true,
+        nest: true,
       },
     )
   }
@@ -70,27 +113,111 @@ export class ConversationsRepository
     transaction?: Transaction,
   ): Promise<FindConversationByContactIdRepository.Response | null> {
     return await this.sequelize.query<FindConversationByContactIdRepository.Response>(
-      'select id, "contactId", "adminId", status, mode, "createdAt", "updatedAt" from "Conversations" where "contactId" = :contactId order by "createdAt" desc',
+      `select
+          c.id,
+          c."contactId",
+          c."adminId",
+          c.status,
+          c.mode,
+          c."createdAt",
+          c."updatedAt",
+          m.id as "latestMessage.id",
+          m.content as "latestMessage.content",
+          m.type as "latestMessage.type",
+          m."from" as "latestMessage.from",
+          m."contactId" as "latestMessage.contactId",
+          m."adminId" as "latestMessage.adminId",
+          m."conversationId" as "latestMessage.conversationId",
+          m.sender as "latestMessage.sender",
+          m."createdAt" as "latestMessage.createdAt",
+          m."updatedAt" as "latestMessage.updatedAt"
+        from "Conversations" c
+        left join lateral (
+          select
+            id,
+            content,
+            type,
+            "from",
+            "contactId",
+            "adminId",
+            "conversationId",
+            sender,
+            "createdAt",
+            "updatedAt"
+          from "Messages"
+          where "conversationId" = c.id
+          order by "createdAt" desc, id desc
+          limit 1
+        ) m on true
+        where c."contactId" = :contactId
+        order by c."createdAt" desc
+      `,
       {
         replacements: {
           contactId,
         },
         type: QueryTypes.SELECT,
         plain: true,
+        nest: true,
         transaction,
       },
     )
   }
 
-  async getConversations(): Promise<GetConversationsRepository.Response> {
+  async getConversations(status?: GetConversationsRepository.Status): Promise<GetConversationsRepository.Response> {
+    const whereClause = status ? "where status = :status" : ""
+    const replacements = status ? { status } : {}
+
     return await this.sequelize.query<GetConversationsRepository.ConversationRow>(
-      `
-      select id, "contactId", "adminId", status, mode, "createdAt", "updatedAt"
-      from "Conversations"
-      order by "createdAt" desc
+      `select 
+          c.id,
+          c."contactId",
+          c."adminId",
+          c.status,
+          c.mode,
+          c."createdAt",
+          c."updatedAt",
+          co."id" as "contact.id",
+          co."name" as "contact.name",
+          co."phoneNumber" as "contact.phoneNumber",
+          co."createdAt" as "contact.createdAt",
+          co."updatedAt" as "contact.updatedAt",
+          m.id as "latestMessage.id",
+          m.content as "latestMessage.content",
+          m.type as "latestMessage.type",
+          m."from" as "latestMessage.from",
+          m."contactId" as "latestMessage.contactId",
+          m."adminId" as "latestMessage.adminId",
+          m."conversationId" as "latestMessage.conversationId",
+          m.sender as "latestMessage.sender",
+          m."createdAt" as "latestMessage.createdAt",
+          m."updatedAt" as "latestMessage.updatedAt"
+        from "Conversations" c
+        inner join "Contacts" co on (co.id = c."contactId")
+        left join lateral (
+          select
+            id,
+            content,
+            type,
+            "from",
+            "contactId",
+            "adminId",
+            "conversationId",
+            sender,
+            "createdAt",
+            "updatedAt"
+          from "Messages"
+          where "conversationId" = c.id
+          order by "createdAt" desc, id desc
+          limit 1
+        ) m on true
+        ${whereClause}
+        order by c."createdAt" desc
     `,
       {
+        replacements,
         type: QueryTypes.SELECT,
+        nest: true,
       },
     )
   }

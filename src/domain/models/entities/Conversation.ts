@@ -1,21 +1,18 @@
-import { Date } from "../value-objects/Date"
+import { Contact } from "./Contact"
+import { Message } from "./Message"
 
 export class Conversation {
-  private readonly _createdAt: Date
-  private readonly _updatedAt: Date
-
   constructor(
     private readonly _id: string,
     private readonly _contactId: string,
     private readonly _adminId: string | null,
     private readonly _status: "open" | "closed",
     private readonly _mode: "ai" | "agent",
-    _createdAtString: string,
-    _updatedAtString: string,
-  ) {
-    this._createdAt = new Date(_createdAtString)
-    this._updatedAt = new Date(_updatedAtString)
-  }
+    private readonly _createdAt: string,
+    private readonly _updatedAt: string,
+    private readonly _contact: Contact,
+    private readonly _message?: Message,
+  ) {}
 
   get id() {
     return this._id
@@ -52,8 +49,10 @@ export class Conversation {
       adminId: this.adminId,
       status: this.status,
       mode: this.mode,
-      createdAt: this.createdAt.formattedDate,
-      updatedAt: this.updatedAt.formattedDate,
+      createdAt: this.createdAt,
+      updatedAt: this.updatedAt,
+      contact: this._contact.toJson(),
+      message: this._message?.toJson(),
     }
   }
 }

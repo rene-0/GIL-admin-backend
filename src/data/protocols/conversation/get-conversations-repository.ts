@@ -1,8 +1,10 @@
 export interface GetConversationsRepository {
-  getConversations: () => Promise<GetConversationsRepository.Response>
+  getConversations: (status?: GetConversationsRepository.Status) => Promise<GetConversationsRepository.Response>
 }
 
 export namespace GetConversationsRepository {
+  export type Status = "open" | "closed"
+
   export type ConversationRow = {
     id: string
     contactId: string
@@ -11,6 +13,25 @@ export namespace GetConversationsRepository {
     mode: "ai" | "agent"
     createdAt: string
     updatedAt: string
+    contact: {
+      id: string
+      name: string
+      phoneNumber: string
+      createdAt: string
+      updatedAt: string
+    }
+    latestMessage?: {
+      id: string
+      content: string
+      type: string
+      from: string
+      contactId: string
+      adminId: string | null
+      conversationId: string
+      sender: "agent" | "customer" | "ai"
+      createdAt: string
+      updatedAt: string
+    }
   }
 
   export type Response = ConversationRow[]

@@ -16,23 +16,19 @@ export class GetMessagesController implements HttpController {
 
   async handle(request: GetMessagesController.HttpRequest): Promise<HttpResponse<GetMessagesController.Response>> {
     try {
-      const { contactId, offset, limit } = request.query
+      const { conversationId, offset, limit } = request.query
 
-      const { isValid, errors } = this.validator.validate({ contactId, offset, limit })
+      const { isValid, errors } = this.validator.validate({ conversationId, offset, limit })
       if (!isValid) {
         return badRequest(errors)
       }
 
-      const canGet = await this.canGetMessages.canGetMessages({ contactId })
+      const canGet = await this.canGetMessages.canGetMessages({ conversationId })
       if (!canGet) {
         return badRequest([{ message: "Não é possível obter as mensagens deste contato" }])
       }
 
-      const message = await this.getMessages.getMessages({
-        contactId,
-        offset,
-        limit,
-      })
+      const message = await this.getMessages.getMessages({ conversationId, offset, limit })
 
       return ok(message)
     } catch (error) {
@@ -45,7 +41,7 @@ export namespace GetMessagesController {
   export type HttpRequest = Request<any, any, any, Query>
 
   type Query = {
-    contactId: string
+    conversationId: string
     offset: number
     limit: number
   }

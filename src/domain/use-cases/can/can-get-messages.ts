@@ -4,7 +4,7 @@ export interface ICanGetMessages {
 
 export namespace ICanGetMessages {
   export type Request = {
-    contactId: string
+    conversationId: string
   }
 
   export type Response = boolean

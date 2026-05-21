@@ -5,9 +5,20 @@ export interface UpdateOrderRepository {
 }
 
 export namespace UpdateOrderRepository {
+  export type Product = {
+    id: string
+    quantity: number
+    ingredients: string[]
+  }
+
   export type Request = {
     orderId: string
-    status: Order["status"]
+    status?: Order["status"]
+    contactId?: string
+    conversationId?: string
+    userId?: string
+    adminId?: string
+    products?: Product[]
   }
 
   export type Response = string

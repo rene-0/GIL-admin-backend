@@ -2,6 +2,7 @@ import { QueryTypes, Transaction } from "sequelize"
 import { CreateContactRepository } from "../../../../data/protocols/contact/create-contact"
 import { FindContactByIdRepository } from "../../../../data/protocols/contact/find-contact-by-id"
 import { FindContactByPhoneNumberRepository } from "../../../../data/protocols/contact/find-contact-by-phone-number"
+import { FindContactsRepository } from "../../../../data/protocols/contact/find-contacts-repository"
 import { FindOrCreateContactRepository } from "../../../../data/protocols/contact/find-or-create-contact"
 import { GetContactsRepository } from "../../../../data/protocols/contact/get-contacts-repository"
 import { SequelizeHelper } from "../helpers/sequelize-helper"
@@ -10,6 +11,7 @@ export class ContactsRepository
   implements
     FindContactByIdRepository,
     FindContactByPhoneNumberRepository,
+    FindContactsRepository,
     CreateContactRepository,
     FindOrCreateContactRepository,
     GetContactsRepository
@@ -18,7 +20,7 @@ export class ContactsRepository
   async findOrCreateContact(
     { phoneNumber, name }: FindOrCreateContactRepository.Request,
     transaction?: Transaction,
-  ): Promise<FindOrCreateContactRepository.Response> {
+  ): Promise<FindOrCreateContactRepository.Response | null> {
     const existing = await this.findContactByPhoneNumber({ phoneNumber }, transaction)
     if (existing) {
       return existing
@@ -43,6 +45,7 @@ export class ContactsRepository
       },
     )
   }
+
   async findContactByPhoneNumber(
     { phoneNumber }: FindContactByPhoneNumberRepository.Request,
     transaction?: Transaction,
@@ -81,6 +84,26 @@ export class ContactsRepository
       order by name
     `,
       {
+        type: QueryTypes.SELECT,
+      },
+    )
+  }
+
+  async findContacts(
+    { query }: FindContactsRepository.Request,
+  ): Promise<FindContactsRepository.Response> {
+    const queryTerm = `%${query.toLowerCase()}%`
+    return await this.sequelize.query<FindContactsRepository.ContactRow>(
+      `
+      select id, name, "phoneNumber", "createdAt", "updatedAt"
+      from "Contacts"
+      where lower(name) like :query or "phoneNumber" like :query
+      order by name
+    `,
+      {
+        replacements: {
+          query: queryTerm,
+        },
         type: QueryTypes.SELECT,
       },
     )

@@ -15,5 +15,24 @@ export namespace FindConversationByIdRepository {
     mode: "ai" | "agent"
     createdAt: string
     updatedAt: string
+    contact: {
+      id: string
+      name: string
+      phoneNumber: string
+      createdAt: string
+      updatedAt: string
+    }
+    latestMessage?: {
+      id: string
+      content: string
+      type: string
+      from: string
+      contactId: string
+      adminId: string | null
+      conversationId: string
+      sender: "agent" | "customer" | "ai"
+      createdAt: string
+      updatedAt: string
+    }
   }
 }

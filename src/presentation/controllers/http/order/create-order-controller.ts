@@ -19,7 +19,7 @@ export class CreateOrderController implements HttpController {
       const { products, contactId } = request.body
       const adminId = request.admin!.id
 
-      const { isValid, errors } = this.validator.validate({ products })
+      const { isValid, errors } = this.validator.validate({ products, contactId })
       if (!isValid) {
         return badRequest(errors)
       }

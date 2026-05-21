@@ -6,7 +6,7 @@ export interface IGetMessages {
 
 export namespace IGetMessages {
   export type Request = {
-    contactId: string
+    conversationId: string
     offset?: number
     limit?: number
   }

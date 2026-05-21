@@ -3,4 +3,5 @@ import Joi from "joi"
 export const getProductsSchema = Joi.object({
   offset: Joi.number().integer().min(0).default(0),
   limit: Joi.number().integer().min(1).max(100).default(10),
+  name: Joi.string().trim().optional(),
 })

@@ -1,12 +1,12 @@
 import { ICanGetMessages } from "../../../domain/use-cases/can/can-get-messages"
-import { FindContactByIdRepository } from "../../protocols/contact/find-contact-by-id"
+import { FindConversationByIdRepository } from "../../protocols/conversation/find-conversation-by-id"
 
 export class CanGetMessages implements ICanGetMessages {
-  constructor(private readonly findContactByIdRepository: FindContactByIdRepository) {}
-  async canGetMessages({ contactId }: ICanGetMessages.Request): Promise<ICanGetMessages.Response> {
-    const contact = await this.findContactByIdRepository.findContactById({ id: contactId })
+  constructor(private readonly findConversationByIdRepository: FindConversationByIdRepository) {}
+  async canGetMessages({ conversationId }: ICanGetMessages.Request): Promise<ICanGetMessages.Response> {
+    const conversation = await this.findConversationByIdRepository.findConversationById({ id: conversationId })
 
-    if (!contact) {
+    if (!conversation) {
       return false
     }
 

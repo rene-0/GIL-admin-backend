@@ -17,19 +17,31 @@ export class ProductRepository
     AddProductIngredientRepository
 {
   constructor(private readonly sequelize = SequelizeHelper.instance.sequelize) {}
-  async getProducts({ limit = undefined, offset = undefined }: GetProductsRepository.Request): Promise<GetProductsRepository.Response> {
+  async getProducts({
+    limit = undefined,
+    offset = undefined,
+    name = undefined,
+  }: GetProductsRepository.Request): Promise<GetProductsRepository.Response> {
+    const countFilterSql = name ? `where lower(p.name) like :name` : ""
     const countSql = `
       select count(distinct p.id) as total
       from "Products" p
+      ${countFilterSql}
     `
+    const replacements: any = {}
+    if (name) {
+      replacements.name = `%${name.trim().toLowerCase()}%`
+    }
+
     const countResult = await this.sequelize.query<{ total: number }>(countSql, {
+      replacements,
       type: QueryTypes.SELECT,
       plain: true,
     })
 
     const hasPagination = limit !== undefined && offset !== undefined
-
     const paginationSql = hasPagination ? "limit :limit offset :offset" : ""
+    const searchSql = name ? `where lower(name) like :name` : ""
 
     const products = await this.sequelize.query<GetProductsRepository.QueryResponse>(
       `
@@ -46,15 +58,20 @@ export class ProductRepository
       from (
         select *
         from "Products"
+        ${searchSql}
         order by "createdAt" desc
         ${paginationSql}
       ) p
       left join "ProductIngredients" pi on pi."productId" = p.id
       left join "Ingredients" i on i.id = pi."ingredientId"
-	    order by p."createdAt" desc
+      order by p."createdAt" desc
     `, // Order by has to match the order in the subquery to ensure correct pagination when joining with ingredients
       {
-        replacements: { limit: limit, offset: offset },
+        replacements: {
+          ...replacements,
+          limit: limit,
+          offset: offset,
+        },
         type: QueryTypes.SELECT,
         nest: true,
       },

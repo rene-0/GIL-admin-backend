@@ -20,21 +20,127 @@ export class OrderRepository
 {
   constructor(private readonly sequelize = SequelizeHelper.instance.sequelize) {}
   async updateOrder(request: UpdateOrderRepository.Request): Promise<UpdateOrderRepository.Response> {
-    const [order] = await this.sequelize.query<{ id: string }>(
-      `UPDATE "Orders"
-         SET status = :status, "updatedAt" = NOW()
-         WHERE id = :orderId
-         RETURNING id
-         `,
-      {
-        replacements: {
-          orderId: request.orderId,
-          status: request.status,
-        },
-        type: QueryTypes.SELECT,
-      },
-    )
-    return order?.id
+    const transaction = await this.sequelize.transaction()
+    try {
+      const replacements: Record<string, unknown> = { orderId: request.orderId }
+      const setParts: string[] = []
+
+      if (request.status !== undefined) {
+        setParts.push("status = :status")
+        replacements.status = request.status
+      }
+      if (request.contactId !== undefined) {
+        setParts.push('"contactId" = :contactId')
+        replacements.contactId = request.contactId
+      }
+      if (request.conversationId !== undefined) {
+        setParts.push('"conversationId" = :conversationId')
+        replacements.conversationId = request.conversationId
+      }
+      if (request.userId !== undefined) {
+        setParts.push('"userId" = :userId')
+        replacements.userId = request.userId
+      }
+      if (request.adminId !== undefined) {
+        setParts.push('"adminId" = :adminId')
+        replacements.adminId = request.adminId
+      }
+
+      let orderId: string
+      if (setParts.length > 0) {
+        const [order] = await this.sequelize.query<{ id: string }>(
+          `UPDATE "Orders"
+             SET ${setParts.join(", ")}, "updatedAt" = NOW()
+             WHERE id = :orderId
+             RETURNING id`,
+          {
+            replacements,
+            type: QueryTypes.SELECT,
+            transaction,
+          },
+        )
+        orderId = order?.id
+        if (!orderId) {
+          await transaction.rollback()
+          return null
+        }
+      } else {
+        const [order] = await this.sequelize.query<{ id: string }>(`SELECT id FROM "Orders" WHERE id = :orderId`, {
+          replacements,
+          type: QueryTypes.SELECT,
+          transaction,
+        })
+        orderId = order?.id
+        if (!orderId) {
+          await transaction.rollback()
+          return null
+        }
+        await this.sequelize.query(`UPDATE "Orders" SET "updatedAt" = NOW() WHERE id = :orderId`, {
+          replacements,
+          type: QueryTypes.UPDATE,
+          transaction,
+        })
+      }
+
+      if (request.products) {
+        await this.sequelize.query(
+          `DELETE FROM "OrderProductsIngredients"
+             WHERE "orderProductId" IN (
+               SELECT id FROM "OrderProducts" WHERE "orderId" = :orderId
+             )`,
+          {
+            replacements,
+            type: QueryTypes.DELETE,
+            transaction,
+          },
+        )
+
+        await this.sequelize.query(`DELETE FROM "OrderProducts" WHERE "orderId" = :orderId`, {
+          replacements,
+          type: QueryTypes.DELETE,
+          transaction,
+        })
+
+        for (const item of request.products) {
+          const [orderProduct] = await this.sequelize.query<{ id: string }>(
+            `INSERT INTO "OrderProducts" ("orderId", "productId", quantity, "createdAt", "updatedAt")
+               VALUES (:orderId, :productId, :quantity, NOW(), NOW())
+               RETURNING id`,
+            {
+              replacements: {
+                orderId,
+                productId: item.id,
+                quantity: item.quantity,
+              },
+              type: QueryTypes.SELECT,
+              transaction,
+            },
+          )
+
+          for (const ingredientId of item.ingredients) {
+            await this.sequelize.query(
+              `INSERT INTO "OrderProductsIngredients"
+                 ("orderProductId", "ingredientId", "createdAt", "updatedAt")
+                 VALUES (:orderProductId, :ingredientId, NOW(), NOW())`,
+              {
+                replacements: {
+                  orderProductId: orderProduct.id,
+                  ingredientId,
+                },
+                type: QueryTypes.INSERT,
+                transaction,
+              },
+            )
+          }
+        }
+      }
+
+      await transaction.commit()
+      return orderId
+    } catch (error) {
+      await transaction.rollback()
+      throw error
+    }
   }
 
   async getOrders(request: GetOrdersRepository.Request): Promise<GetOrdersRepository.Response> {
@@ -114,8 +220,6 @@ export class OrderRepository
         limit,
       }
     }
-
-    console.log(JSON.stringify(orders, null, 2))
 
     // Group by order.id
     const orderMap = new Map<
