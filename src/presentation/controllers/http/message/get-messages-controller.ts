@@ -28,7 +28,7 @@ export class GetMessagesController implements HttpController {
         return badRequest([{ message: "Não é possível obter as mensagens deste contato" }])
       }
 
-      const message = await this.getMessages.getMessages({ conversationId, offset, limit })
+      const message = await this.getMessages.getMessages({ conversationId, offset: Number(offset), limit: Number(limit) })
 
       return ok(message)
     } catch (error) {
@@ -42,8 +42,8 @@ export namespace GetMessagesController {
 
   type Query = {
     conversationId: string
-    offset: number
-    limit: number
+    offset: string
+    limit: string
   }
 
   export type Response = Message[]
