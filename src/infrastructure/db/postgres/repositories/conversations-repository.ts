@@ -121,6 +121,11 @@ export class ConversationsRepository
           c.mode,
           c."createdAt",
           c."updatedAt",
+          co."id" as "contact.id",
+          co."name" as "contact.name",
+          co."phoneNumber" as "contact.phoneNumber",
+          co."createdAt" as "contact.createdAt",
+          co."updatedAt" as "contact.updatedAt",
           m.id as "latestMessage.id",
           m.content as "latestMessage.content",
           m.type as "latestMessage.type",
@@ -132,6 +137,7 @@ export class ConversationsRepository
           m."createdAt" as "latestMessage.createdAt",
           m."updatedAt" as "latestMessage.updatedAt"
         from "Conversations" c
+        inner join "Contacts" co on (co.id = c."contactId")
         left join lateral (
           select
             id,
