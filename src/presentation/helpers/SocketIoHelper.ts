@@ -5,12 +5,11 @@ export class SocketIoHelper {
   private static _instance: SocketIoHelper
   public io: Server
 
-  private constructor(server?: http.Server) {
-    this.io = new Server(server)
-    this.io.attach(server, { cors: { origin: "*" } }) // Configure CORS to allow requests from any origin latter
+  private constructor(server: http.Server) {
+    this.io = new Server(server, { cors: { origin: "*" } }) // Todo: Change origin to production URL in production environment
   }
 
-  public static createInstance(server?: http.Server) {
+  public static createInstance(server: http.Server) {
     if (!SocketIoHelper._instance) {
       SocketIoHelper._instance = new SocketIoHelper(server)
     }

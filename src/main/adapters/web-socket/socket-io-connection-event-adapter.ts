@@ -1,5 +1,4 @@
-import { Server, Socket } from "socket.io"
-import { DefaultEventsMap } from "socket.io/dist/typed-events"
+import { DefaultEventsMap, Server, Socket } from "socket.io"
 import { EventController } from "../../../presentation/protocols/event/event-controller"
 
 export const adaptConnectionEvent = (controller: EventController, server: Server<DefaultEventsMap, DefaultEventsMap, DefaultEventsMap, any>) => {
