@@ -22,6 +22,7 @@ export class FindConversationById implements IFindConversationById {
         conversation.contact.id,
         conversation.contact.name,
         conversation.contact.phoneNumber,
+        conversation.contact.lastMessageAt,
         conversation.contact.createdAt,
         conversation.contact.updatedAt,
       ),
@@ -35,6 +36,7 @@ export class FindConversationById implements IFindConversationById {
             conversation.latestMessage.adminId,
             conversation.latestMessage.contactId,
             conversation.latestMessage.conversationId,
+            conversation.latestMessage.sentAt,
             conversation.latestMessage.createdAt,
             conversation.latestMessage.updatedAt,
           )

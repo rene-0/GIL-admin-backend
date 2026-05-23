@@ -11,6 +11,7 @@ export namespace FindContactsRepository {
     id: string
     name: string
     phoneNumber: string
+    lastMessageAt: string
     createdAt: string
     updatedAt: string
   }

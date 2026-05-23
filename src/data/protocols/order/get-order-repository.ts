@@ -70,6 +70,7 @@ export namespace GetOrderRepository {
     id: Contact["id"]
     name: Contact["name"]
     phoneNumber: Contact["phoneNumber"]
+    lastMessageAt: string | null
     createdAt: string
     updatedAt: string
   }

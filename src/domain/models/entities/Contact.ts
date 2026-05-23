@@ -3,6 +3,7 @@ export class Contact {
     private readonly _id: string,
     private readonly _name: string,
     private readonly _phoneNumber: string,
+    private readonly _lastMessageAt: string | null,
     private readonly _createdAt: string,
     private readonly _updatedAt: string,
   ) {}
@@ -19,6 +20,10 @@ export class Contact {
     return this._phoneNumber
   }
 
+  get lastMessageAt() {
+    return this._lastMessageAt
+  }
+
   get createdAt() {
     return this._createdAt
   }
@@ -32,6 +37,7 @@ export class Contact {
       id: this.id,
       name: this.name,
       phoneNumber: this.phoneNumber,
+      lastMessageAt: this.lastMessageAt,
       createdAt: this.createdAt,
       updatedAt: this.updatedAt,
     }

@@ -23,6 +23,7 @@ export namespace GetContactsController {
     id: string
     name: string
     phoneNumber: string
+    lastMessageAt: string | null
     createdAt: string
     updatedAt: string
   }

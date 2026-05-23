@@ -7,6 +7,8 @@ export class GetContacts implements IGetContacts {
 
   async getContacts(): Promise<IGetContacts.Response> {
     const contacts = await this.getContactsRepository.getContacts()
-    return contacts.map((contact) => new Contact(contact.id, contact.name, contact.phoneNumber, contact.createdAt, contact.updatedAt))
+    return contacts.map(
+      (contact) => new Contact(contact.id, contact.name, contact.phoneNumber, contact.lastMessageAt, contact.createdAt, contact.updatedAt),
+    )
   }
 }

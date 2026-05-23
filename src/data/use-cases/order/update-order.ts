@@ -57,7 +57,14 @@ export class UpdateOrder implements IUpdateOrder {
         : undefined,
       order?.admin?.id ? new Admin(order.admin.id, order.admin.name, order.admin.email, "", order.admin.createdAt, order.admin.updatedAt) : undefined,
       order?.contact?.id
-        ? new Contact(order.contact.id, order.contact.name, order.contact.phoneNumber, order.contact.createdAt, order.contact.updatedAt)
+        ? new Contact(
+            order.contact.id,
+            order.contact.name,
+            order.contact.phoneNumber,
+            order.contact.lastMessageAt,
+            order.contact.createdAt,
+            order.contact.updatedAt,
+          )
         : undefined,
     )
   }

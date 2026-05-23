@@ -5,6 +5,7 @@ import { FindContactByPhoneNumberRepository } from "../../../../data/protocols/c
 import { FindContactsRepository } from "../../../../data/protocols/contact/find-contacts-repository"
 import { FindOrCreateContactRepository } from "../../../../data/protocols/contact/find-or-create-contact"
 import { GetContactsRepository } from "../../../../data/protocols/contact/get-contacts-repository"
+import { UpdateContactLastMessageAtRepository } from "../../../../data/protocols/contact/update-contact-last-message-at"
 import { SequelizeHelper } from "../helpers/sequelize-helper"
 
 export class ContactsRepository
@@ -14,7 +15,8 @@ export class ContactsRepository
     FindContactsRepository,
     CreateContactRepository,
     FindOrCreateContactRepository,
-    GetContactsRepository
+    GetContactsRepository,
+    UpdateContactLastMessageAtRepository
 {
   constructor(private readonly sequelize = SequelizeHelper.instance.sequelize) {}
   async findOrCreateContact(
@@ -33,11 +35,33 @@ export class ContactsRepository
     transaction?: Transaction,
   ): Promise<CreateContactRepository.Response | null> {
     return await this.sequelize.query<CreateContactRepository.Response>(
-      'insert into "Contacts" (name, "phoneNumber", "createdAt", "updatedAt") values (:name, :phoneNumber, NOW(), NOW()) returning id, name, "phoneNumber", "createdAt", "updatedAt"',
+      'insert into "Contacts" (name, "phoneNumber", "createdAt", "updatedAt") values (:name, :phoneNumber, NOW(), NOW()) returning id, name, "phoneNumber", "lastMessageAt", "createdAt", "updatedAt"',
       {
         replacements: {
           name,
           phoneNumber,
+        },
+        type: QueryTypes.SELECT,
+        plain: true,
+        transaction,
+      },
+    )
+  }
+
+  async updateContactLastMessageAt(
+    { id, lastMessageAt }: UpdateContactLastMessageAtRepository.Request,
+    transaction?: Transaction,
+  ): Promise<UpdateContactLastMessageAtRepository.Response | null> {
+    return await this.sequelize.query<UpdateContactLastMessageAtRepository.Response>(
+      `update "Contacts"
+       set "lastMessageAt" = :lastMessageAt,
+           "updatedAt" = NOW()
+       where id = :id
+       returning id, name, "phoneNumber", "lastMessageAt", "createdAt", "updatedAt"`,
+      {
+        replacements: {
+          id,
+          lastMessageAt,
         },
         type: QueryTypes.SELECT,
         plain: true,
@@ -51,7 +75,7 @@ export class ContactsRepository
     transaction?: Transaction,
   ): Promise<FindContactByPhoneNumberRepository.Response | null> {
     return await this.sequelize.query<FindContactByPhoneNumberRepository.Response>(
-      'select id, name, "phoneNumber", "createdAt", "updatedAt" from "Contacts" where "phoneNumber" = :phoneNumber',
+      'select id, name, "phoneNumber", "lastMessageAt", "createdAt", "updatedAt" from "Contacts" where "phoneNumber" = :phoneNumber',
       {
         replacements: {
           phoneNumber,
@@ -65,7 +89,7 @@ export class ContactsRepository
 
   async findContactById({ id }: FindContactByIdRepository.Request): Promise<FindContactByIdRepository.Response | null> {
     return await this.sequelize.query<FindContactByIdRepository.Response>(
-      'select id, name, "phoneNumber", "createdAt", "updatedAt" from "Contacts" where id = :id',
+      'select id, name, "phoneNumber", "lastMessageAt", "createdAt", "updatedAt" from "Contacts" where id = :id',
       {
         replacements: {
           id,
@@ -79,7 +103,7 @@ export class ContactsRepository
   async getContacts(): Promise<GetContactsRepository.Response> {
     return await this.sequelize.query<GetContactsRepository.ContactRow>(
       `
-      select id, name, "phoneNumber", "createdAt", "updatedAt"
+      select id, name, "phoneNumber", "lastMessageAt", "createdAt", "updatedAt"
       from "Contacts"
       order by name
     `,
@@ -89,13 +113,11 @@ export class ContactsRepository
     )
   }
 
-  async findContacts(
-    { query }: FindContactsRepository.Request,
-  ): Promise<FindContactsRepository.Response> {
+  async findContacts({ query }: FindContactsRepository.Request): Promise<FindContactsRepository.Response> {
     const queryTerm = `%${query.toLowerCase()}%`
     return await this.sequelize.query<FindContactsRepository.ContactRow>(
       `
-      select id, name, "phoneNumber", "createdAt", "updatedAt"
+      select id, name, "phoneNumber", "lastMessageAt", "createdAt", "updatedAt"
       from "Contacts"
       where lower(name) like :query or "phoneNumber" like :query
       order by name
