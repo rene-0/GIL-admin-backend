@@ -186,6 +186,7 @@ export class OrderRepository
           c."id" as "contact.id",
           c."name" as "contact.name",
           c."phoneNumber" as "contact.phoneNumber",
+          c."lastMessageAt" as "contact.lastMessageAt",
           c."createdAt" as "contact.createdAt",
           c."updatedAt" as "contact.updatedAt"
         FROM (
@@ -305,6 +306,7 @@ export class OrderRepository
           c."id" as "contact.id",
           c."name" as "contact.name",
           c."phoneNumber" as "contact.phoneNumber",
+          c."lastMessageAt" as "contact.lastMessageAt",
           c."createdAt" as "contact.createdAt",
           c."updatedAt" as "contact.updatedAt"
         FROM "Orders" o

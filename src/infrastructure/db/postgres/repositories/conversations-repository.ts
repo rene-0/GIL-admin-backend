@@ -64,6 +64,7 @@ export class ConversationsRepository
           co."id" as "contact.id",
           co."name" as "contact.name",
           co."phoneNumber" as "contact.phoneNumber",
+          co."lastMessageAt" as "contact.lastMessageAt",
           co."createdAt" as "contact.createdAt",
           co."updatedAt" as "contact.updatedAt",
           m.id as "latestMessage.id",
@@ -74,6 +75,7 @@ export class ConversationsRepository
           m."adminId" as "latestMessage.adminId",
           m."conversationId" as "latestMessage.conversationId",
           m.sender as "latestMessage.sender",
+          m."sentAt" as "latestMessage.sentAt",
           m."createdAt" as "latestMessage.createdAt",
           m."updatedAt" as "latestMessage.updatedAt"
         from "Conversations" c
@@ -88,6 +90,7 @@ export class ConversationsRepository
             "adminId",
             "conversationId",
             sender,
+            "sentAt",
             "createdAt",
             "updatedAt"
           from "Messages"
@@ -124,6 +127,7 @@ export class ConversationsRepository
           co."id" as "contact.id",
           co."name" as "contact.name",
           co."phoneNumber" as "contact.phoneNumber",
+          co."lastMessageAt" as "contact.lastMessageAt",
           co."createdAt" as "contact.createdAt",
           co."updatedAt" as "contact.updatedAt",
           m.id as "latestMessage.id",
@@ -134,6 +138,7 @@ export class ConversationsRepository
           m."adminId" as "latestMessage.adminId",
           m."conversationId" as "latestMessage.conversationId",
           m.sender as "latestMessage.sender",
+          m."sentAt" as "latestMessage.sentAt",
           m."createdAt" as "latestMessage.createdAt",
           m."updatedAt" as "latestMessage.updatedAt"
         from "Conversations" c
@@ -148,6 +153,7 @@ export class ConversationsRepository
             "adminId",
             "conversationId",
             sender,
+            "sentAt",
             "createdAt",
             "updatedAt"
           from "Messages"
@@ -186,6 +192,7 @@ export class ConversationsRepository
           co."id" as "contact.id",
           co."name" as "contact.name",
           co."phoneNumber" as "contact.phoneNumber",
+          co."lastMessageAt" as "contact.lastMessageAt",
           co."createdAt" as "contact.createdAt",
           co."updatedAt" as "contact.updatedAt",
           m.id as "latestMessage.id",
@@ -196,8 +203,9 @@ export class ConversationsRepository
           m."adminId" as "latestMessage.adminId",
           m."conversationId" as "latestMessage.conversationId",
           m.sender as "latestMessage.sender",
-          m."createdAt" as "latestMessage.createdAt",
-          m."updatedAt" as "latestMessage.updatedAt"
+            m."sentAt" as "latestMessage.sentAt",
+            m."createdAt" as "latestMessage.createdAt",
+            m."updatedAt" as "latestMessage.updatedAt"
         from "Conversations" c
         inner join "Contacts" co on (co.id = c."contactId")
         left join lateral (
@@ -210,6 +218,7 @@ export class ConversationsRepository
             "adminId",
             "conversationId",
             sender,
+            "sentAt",
             "createdAt",
             "updatedAt"
           from "Messages"

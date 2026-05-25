@@ -42,9 +42,10 @@ export class SendMessage implements ISendMessage {
       message.type,
       message.from,
       message.sender,
-      message.adminId ?? null,
+      message.adminId,
       message.contactId,
       message.conversationId,
+      message.sentAt,
       message.createdAt,
       message.updatedAt,
     )

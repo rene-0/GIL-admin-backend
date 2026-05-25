@@ -24,6 +24,7 @@ export class MessageRepository
           "adminId",
           "conversationId",
           sender,
+          "sentAt",
           "createdAt",
           "updatedAt"
         from "Messages"
@@ -60,6 +61,7 @@ export class MessageRepository
       "adminId",
       "conversationId",
       sender,
+      "sentAt",
       "createdAt",
       "updatedAt"
     from "Messages"
@@ -94,17 +96,18 @@ export class MessageRepository
         contactId: contactId,
         conversationId: conversationId,
         sender: sender,
+        sentAt: Math.floor(Date.now() / 1000).toString(),
       },
       transaction,
     )
   }
 
   async createMessage(
-    { id, content, type, adminId, from, contactId, conversationId, sender }: CreateMessageRepository.Request,
+    { id, content, type, adminId, from, contactId, conversationId, sender, sentAt }: CreateMessageRepository.Request,
     transaction?: Transaction,
   ): Promise<CreateMessageRepository.Response | null> {
     return await this.sequelize.query<CreateMessageRepository.Response>(
-      'insert into "Messages" (id, content, type, "adminId", "from", "contactId", "conversationId", sender) values (:id, :content, :type, :adminId, :from, :contactId, :conversationId, :sender) returning *',
+      'insert into "Messages" (id, content, type, "adminId", "from", "contactId", "conversationId", sender, "sentAt") values (:id, :content, :type, :adminId, :from, :contactId, :conversationId, :sender, :sentAt) returning *',
       {
         replacements: {
           id,
@@ -115,6 +118,7 @@ export class MessageRepository
           contactId,
           conversationId,
           sender,
+          sentAt,
         },
         type: QueryTypes.SELECT,
         plain: true,

@@ -14,6 +14,7 @@ export namespace CreateMessageRepository {
     contactId: string
     conversationId: string
     sender: string
+    sentAt: string
   }
 
   export type Response = {
@@ -25,6 +26,7 @@ export namespace CreateMessageRepository {
     contactId: string
     conversationId: string
     sender: "agent" | "customer" | "ai"
+    sentAt: string
     createdAt: string
     updatedAt: string
   }

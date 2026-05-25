@@ -17,6 +17,7 @@ export class GetMessages implements IGetMessages {
             message.adminId ?? null,
             message.contactId,
             message.conversationId,
+            message.sentAt,
             message.createdAt,
             message.updatedAt,
           ),

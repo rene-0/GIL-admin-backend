@@ -1,4 +1,5 @@
 import { Request } from "express"
+import { ICanSendMessage } from "../../../../domain/use-cases/can/can-send-message"
 import { ISendMessage } from "../../../../domain/use-cases/message/send-message"
 import { badRequest, ok, serverError } from "../../../helpers/http-helper"
 import { SocketIoHelper } from "../../../helpers/SocketIoHelper"
@@ -10,6 +11,7 @@ export class SendMessageController implements HttpController {
   constructor(
     private readonly sendMessage: ISendMessage,
     private readonly validator: ISchemaValidator,
+    private readonly canSendMessage: ICanSendMessage,
   ) {}
 
   async handle(request: SendMessageController.HttpRequest): Promise<HttpResponse<SendMessageController.Response>> {
@@ -17,9 +19,15 @@ export class SendMessageController implements HttpController {
       const { content, contactId } = request.body
       const adminId = request.admin!.id
 
-      const { isValid, errors } = this.validator.validate({ content, contactId, userId: adminId })
+      const { isValid, errors } = this.validator.validate({ content, contactId, adminId })
       if (!isValid) {
         return badRequest(errors)
+      }
+
+      const canSend = await this.canSendMessage.canSendMessage({ conversationId: contactId })
+
+      if (!canSend) {
+        return badRequest("Janela de atendimento fechada. Não é possível enviar mensagens para este contato.")
       }
 
       const message = await this.sendMessage.sendMessage({
@@ -60,5 +68,6 @@ export namespace SendMessageController {
     contactId: string
     createdAt: string
     updatedAt: string
+    sentAt: string
   }
 }

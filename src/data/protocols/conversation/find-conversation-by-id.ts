@@ -19,6 +19,7 @@ export namespace FindConversationByIdRepository {
       id: string
       name: string
       phoneNumber: string
+      lastMessageAt: string | null
       createdAt: string
       updatedAt: string
     }
@@ -31,6 +32,7 @@ export namespace FindConversationByIdRepository {
       adminId: string | null
       conversationId: string
       sender: "agent" | "customer" | "ai"
+      sentAt: string
       createdAt: string
       updatedAt: string
     }

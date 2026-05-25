@@ -96,6 +96,7 @@ export class WhatsappMessageHandler implements IWhatsappMessageHandler {
             contactId: contact.id,
             conversationId: conversation.id,
             sender: "customer",
+            sentAt: message.timestamp,
           },
           transaction,
         )
@@ -114,6 +115,7 @@ export class WhatsappMessageHandler implements IWhatsappMessageHandler {
             newMessage.adminId,
             newMessage.contactId,
             newMessage.conversationId,
+            newMessage.sentAt,
             newMessage.createdAt,
             newMessage.updatedAt,
           ),
@@ -261,6 +263,7 @@ export class WhatsappMessageHandler implements IWhatsappMessageHandler {
       iaMessage.adminId,
       iaMessage.contactId,
       iaMessage.conversationId,
+      iaMessage.sentAt,
       iaMessage.createdAt,
       iaMessage.updatedAt,
     )

@@ -8,6 +8,7 @@ export class Message {
     private readonly _adminId: string | null,
     private readonly _contactId: string,
     private readonly _conversationId: string,
+    private readonly _sentAt: string,
     private readonly _createdAt: string,
     private readonly _updatedAt: string,
   ) {}
@@ -44,6 +45,10 @@ export class Message {
     return this._conversationId
   }
 
+  get sentAt() {
+    return this._sentAt
+  }
+
   get createdAt() {
     return this._createdAt
   }
@@ -62,6 +67,7 @@ export class Message {
       adminId: this.adminId,
       contactId: this.contactId,
       conversationId: this.conversationId,
+      sentAt: this.sentAt,
       createdAt: this.createdAt,
       updatedAt: this.updatedAt,
     }
