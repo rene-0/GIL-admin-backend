@@ -1,6 +1,6 @@
 import { WhatsappMessageHandler } from "../../../../data/use-cases/whatsapp/whatsapp-message-handler"
-import { ContactsRepository } from "../../../../infrastructure/db/postgres/repositories/contacts-repository"
-import { ConversationsRepository } from "../../../../infrastructure/db/postgres/repositories/conversations-repository"
+import { ContactsRepository } from "../../../../infrastructure/db/postgres/repositories/contact-repository"
+import { ConversationsRepository } from "../../../../infrastructure/db/postgres/repositories/conversation-repository"
 import { MessageRepository } from "../../../../infrastructure/db/postgres/repositories/message-repository"
 import { OrderRepository } from "../../../../infrastructure/db/postgres/repositories/order-repository"
 import { ProductRepository } from "../../../../infrastructure/db/postgres/repositories/product-repository"
