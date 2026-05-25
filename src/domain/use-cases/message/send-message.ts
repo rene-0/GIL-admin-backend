@@ -8,7 +8,7 @@ export namespace ISendMessage {
   export type Request = {
     content: string
     adminId: string
-    contactId: string
+    conversationId: string
   }
 
   export type Response = Message

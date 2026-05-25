@@ -3,6 +3,6 @@ import { PG_BIGINT_POSITIVE } from "./custom/pg-big-int"
 
 export const sendMessageSchema = Joi.object({
   content: Joi.string().required(),
-  contactId: PG_BIGINT_POSITIVE.required(),
+  conversationId: PG_BIGINT_POSITIVE.required(),
   adminId: PG_BIGINT_POSITIVE.required(),
 })

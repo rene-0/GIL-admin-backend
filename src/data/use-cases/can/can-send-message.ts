@@ -18,7 +18,7 @@ export class CanSendMessage implements ICanSendMessage {
       return false
     }
 
-    const lastMessageUnix = Number(conversation.contact.lastMessageAt)
+    const lastMessageUnix = Number(conversation.contact.lastMessageAt) * 1000
     const twentyFourHoursInMillis = 24 * 60 * 60 * 1000
 
     if (Date.now() > lastMessageUnix + twentyFourHoursInMillis) {

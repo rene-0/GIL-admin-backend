@@ -16,15 +16,15 @@ export class SendMessageController implements HttpController {
 
   async handle(request: SendMessageController.HttpRequest): Promise<HttpResponse<SendMessageController.Response>> {
     try {
-      const { content, contactId } = request.body
+      const { content, conversationId } = request.body
       const adminId = request.admin!.id
 
-      const { isValid, errors } = this.validator.validate({ content, contactId, adminId })
+      const { isValid, errors } = this.validator.validate({ content, conversationId, adminId })
       if (!isValid) {
         return badRequest(errors)
       }
 
-      const canSend = await this.canSendMessage.canSendMessage({ conversationId: contactId })
+      const canSend = await this.canSendMessage.canSendMessage({ conversationId })
 
       if (!canSend) {
         return badRequest("Janela de atendimento fechada. Não é possível enviar mensagens para este contato.")
@@ -33,7 +33,7 @@ export class SendMessageController implements HttpController {
       const message = await this.sendMessage.sendMessage({
         content,
         adminId,
-        contactId,
+        conversationId,
       })
       SocketIoHelper.instance.io.emit("new-message", message.toJSON())
 
@@ -55,7 +55,7 @@ export namespace SendMessageController {
 
   type Body = {
     content: string
-    contactId: string
+    conversationId: string
   }
 
   export type Response = {
