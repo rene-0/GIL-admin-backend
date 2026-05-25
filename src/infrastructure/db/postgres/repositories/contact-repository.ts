@@ -54,8 +54,9 @@ export class ContactsRepository
   ): Promise<UpdateContactLastMessageAtRepository.Response | null> {
     return await this.sequelize.query<UpdateContactLastMessageAtRepository.Response>(
       `update "Contacts"
-       set "lastMessageAt" = :lastMessageAt,
-           "updatedAt" = NOW()
+       set
+        "lastMessageAt" = :lastMessageAt,
+        "updatedAt" = NOW()
        where id = :id
        returning id, name, "phoneNumber", "lastMessageAt", "createdAt", "updatedAt"`,
       {

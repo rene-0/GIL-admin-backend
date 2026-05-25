@@ -8,6 +8,7 @@ import { Content, GeminiClient } from "../../../infrastructure/db/postgres/helpe
 import { RedisClient } from "../../../infrastructure/db/postgres/helpers/redis"
 import { SequelizeHelper } from "../../../infrastructure/db/postgres/helpers/sequelize-helper"
 import { FindOrCreateContactRepository } from "../../protocols/contact/find-or-create-contact"
+import { UpdateContactLastMessageAtRepository } from "../../protocols/contact/update-contact-last-message-at"
 import { FindOrCreateConversationRepository } from "../../protocols/conversation/find-or-create-conversation"
 import { CreateMessageRepository } from "../../protocols/message/create-message-repository"
 import { FindConversationMessagesRepository } from "../../protocols/message/find-conversation-messages-repository"
@@ -25,7 +26,7 @@ export class WhatsappMessageHandler implements IWhatsappMessageHandler {
   constructor(
     private readonly findWebHookEvent: FindWebhookEventByIdRepository,
     private readonly messageRepository: CreateMessageRepository & FindConversationMessagesRepository & SendMessageRepository,
-    private readonly contactsRepository: FindOrCreateContactRepository,
+    private readonly contactsRepository: FindOrCreateContactRepository & UpdateContactLastMessageAtRepository,
     private readonly conversationsRepository: FindOrCreateConversationRepository,
     private readonly getProductsRepository: GetProductsRepository,
     private readonly getOrdersByContactIdRepository: GetOrdersByContactIdRepository,
@@ -100,6 +101,8 @@ export class WhatsappMessageHandler implements IWhatsappMessageHandler {
           },
           transaction,
         )
+
+        await this.contactsRepository.updateContactLastMessageAt({ id: contact.id, lastMessageAt: message.timestamp }, transaction)
 
         if (!newMessage) {
           throw new Error("Failed to create customer message in database")

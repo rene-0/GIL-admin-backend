@@ -12,7 +12,7 @@ export namespace CreateContactRepository {
     id: string
     name: string
     phoneNumber: string
-    lastMessageAt: Date | null
+    lastMessageAt: string
     createdAt: Date
     updatedAt: Date
   }

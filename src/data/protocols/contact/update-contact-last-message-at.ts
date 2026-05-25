@@ -10,14 +10,14 @@ export interface UpdateContactLastMessageAtRepository {
 export namespace UpdateContactLastMessageAtRepository {
   export type Request = {
     id: string
-    lastMessageAt: Date | null
+    lastMessageAt: string
   }
 
   export type Response = {
     id: string
     name: string
     phoneNumber: string
-    lastMessageAt: Date | null
+    lastMessageAt: string
     createdAt: Date
     updatedAt: Date
   }
