@@ -14,7 +14,7 @@ export class CreateOrder implements ICreateOrder {
   constructor(private readonly orderRepository: CreateOrderRepository & GetOrderRepository) {}
   async createOrder(request: ICreateOrder.Request): Promise<ICreateOrder.Response> {
     const createdOrder = await this.orderRepository.createOrder({
-      userId: request.adminId,
+      adminId: request.adminId,
       status: "pending",
       products: request.products,
       conversationId: request?.conversationId,
