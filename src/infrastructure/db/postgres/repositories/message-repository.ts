@@ -66,7 +66,7 @@ export class MessageRepository
       "updatedAt"
     from "Messages"
     where "conversationId" = :conversationId
-    ORDER BY "createdAt" DESC, "id" DESC
+    ORDER BY "sentAt" DESC, "id" DESC
     ${hasPagination ? "limit :limit offset :offset" : ""}`
 
     return await this.sequelize.query<FindConversationMessagesRepository.Response[0]>(sql, {
