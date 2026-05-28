@@ -1,6 +1,7 @@
 import { Request } from "express"
 import { IUpdateConversation } from "../../../../domain/use-cases/conversation/update-conversation"
 import { badRequest, notFound, ok, serverError } from "../../../helpers/http-helper"
+import { SocketIoHelper } from "../../../helpers/SocketIoHelper"
 import { HttpResponse } from "../../../protocols/http/http"
 import { HttpController } from "../../../protocols/http/http-controller"
 import { ISchemaValidator } from "../../../validation/schema-validator"
@@ -30,6 +31,8 @@ export class UpdateConversationController implements HttpController {
       if (!conversation) {
         return notFound("Conversa não encontrada.")
       }
+
+      SocketIoHelper.instance.io.emit("update-conversation", conversation.toJson())
 
       return ok(conversation.toJson())
     } catch (error) {

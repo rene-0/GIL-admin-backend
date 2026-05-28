@@ -1,12 +1,13 @@
 import { Transaction } from "sequelize"
 import { Message } from "../../../domain/models/entities/Message"
-import { Order } from "../../../domain/models/entities/Order"
 import { ICanCreateOrder } from "../../../domain/use-cases/can/can-create-order"
+import { IFindOrCreateConversation } from "../../../domain/use-cases/conversation/find-or-create-conversation"
 import { ICreateOrder } from "../../../domain/use-cases/order/create-order"
 import { IWhatsappMessageHandler } from "../../../domain/use-cases/whatsapp/whatsapp-message-handler"
 import { Content, GeminiClient } from "../../../infrastructure/db/postgres/helpers/gemini/gemini-client"
 import { RedisClient } from "../../../infrastructure/db/postgres/helpers/redis"
 import { SequelizeHelper } from "../../../infrastructure/db/postgres/helpers/sequelize-helper"
+import { SocketIoHelper } from "../../../presentation/helpers/SocketIoHelper"
 import { FindOrCreateContactRepository } from "../../protocols/contact/find-or-create-contact"
 import { UpdateContactLastMessageAtRepository } from "../../protocols/contact/update-contact-last-message-at"
 import { FindOrCreateConversationRepository } from "../../protocols/conversation/find-or-create-conversation"
@@ -17,17 +18,12 @@ import { GetOrdersByContactIdRepository } from "../../protocols/order/get-orders
 import { GetProductsRepository } from "../../protocols/product/get-products-repository"
 import { FindWebhookEventByIdRepository } from "../../protocols/whatsapp/find-webhook-event-by-id"
 
-type GetGeminiAnswerResponse = {
-  message: Message
-  order?: Order
-}
-
 export class WhatsappMessageHandler implements IWhatsappMessageHandler {
   constructor(
     private readonly findWebHookEvent: FindWebhookEventByIdRepository,
     private readonly messageRepository: CreateMessageRepository & FindConversationMessagesRepository & SendMessageRepository,
     private readonly contactsRepository: FindOrCreateContactRepository & UpdateContactLastMessageAtRepository,
-    private readonly conversationsRepository: FindOrCreateConversationRepository,
+    private readonly findOrCreateConversation: IFindOrCreateConversation,
     private readonly getProductsRepository: GetProductsRepository,
     private readonly getOrdersByContactIdRepository: GetOrdersByContactIdRepository,
     private readonly createOrder: ICreateOrder,
@@ -74,7 +70,7 @@ export class WhatsappMessageHandler implements IWhatsappMessageHandler {
         throw new Error("Failed to find or create contact for incoming message")
       }
 
-      const conversation = await this.conversationsRepository.findOrCreateConversation({ contactId: contact.id, mode: "ai" }, transaction)
+      const conversation = await this.findOrCreateConversation.findOrCreateConversation({ contactId: contact.id, mode: "ai" })
 
       if (!conversation) {
         throw new Error("Failed to find or create conversation for contact")
@@ -140,20 +136,20 @@ export class WhatsappMessageHandler implements IWhatsappMessageHandler {
         return
       }
       // simple debounce
-      let createdOrder: Order | undefined = undefined
 
       if (conversation.mode === "ai") {
         const iaAnswer = await this.getGeminiAnswer(conversation, contact, transaction)
         if (iaAnswer) {
-          newMessages.push(iaAnswer.message)
-          createdOrder = iaAnswer?.order
+          newMessages.push(iaAnswer)
         } else {
           console.log("No answer maybe function call")
         }
       }
 
       await transaction.commit()
-      return { messages: newMessages, order: createdOrder }
+
+      newMessages.map((message) => SocketIoHelper.instance.io.emit("new-message", message))
+      return newMessages
     } catch (error) {
       await transaction.rollback()
       console.log("Error processing incoming WhatsApp message:", error)
@@ -193,7 +189,7 @@ export class WhatsappMessageHandler implements IWhatsappMessageHandler {
     conversation: FindOrCreateConversationRepository.Response,
     contact: FindOrCreateContactRepository.Response,
     transaction: Transaction,
-  ): Promise<GetGeminiAnswerResponse | undefined> {
+  ): Promise<Message | undefined> {
     const reversedHistory = await this.messageRepository.findConversationMessages({ conversationId: conversation.id }, transaction)
     const conversationHistory = reversedHistory.reverse()
     const historyForGemini: Content[] = conversationHistory.map(({ sender, content }) => ({
@@ -219,7 +215,6 @@ export class WhatsappMessageHandler implements IWhatsappMessageHandler {
 
     const createOrderFunctionCall = generatedResponse.find((part) => part?.functionCall?.name === "createOrder")
     const createOrderArgs = createOrderFunctionCall?.functionCall?.args
-    let createdOrder: Order | undefined = undefined
 
     if (createOrderFunctionCall && createOrderArgs) {
       console.log("Gemini wants to call createOrder", JSON.stringify(createOrderFunctionCall, null, 2))
@@ -228,7 +223,7 @@ export class WhatsappMessageHandler implements IWhatsappMessageHandler {
       if (canCreateOrder !== true) {
         console.log("Cant create order, reason:", canCreateOrder)
       } else {
-        createdOrder = await this.createOrder.createOrder({
+        await this.createOrder.createOrder({
           adminId: undefined,
           products: createOrderArgs.products,
           contactId: contact.id,
@@ -271,6 +266,6 @@ export class WhatsappMessageHandler implements IWhatsappMessageHandler {
       iaMessage.updatedAt,
     )
 
-    return { message, order: createdOrder }
+    return message
   }
 }

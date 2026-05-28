@@ -7,7 +7,7 @@ export interface CreateConversationRepository {
 export namespace CreateConversationRepository {
   export type Request = {
     contactId: string
-    adminId?: string
+    adminId?: string | null
     status?: string
     mode?: string
   }

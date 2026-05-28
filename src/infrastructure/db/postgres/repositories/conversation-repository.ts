@@ -21,14 +21,14 @@ export class ConversationsRepository
   constructor(private readonly sequelize = SequelizeHelper.instance.sequelize) {}
 
   async findOrCreateConversation(
-    { contactId, adminId, status }: FindOrCreateConversationRepository.Request,
+    { contactId, adminId, mode, status }: FindOrCreateConversationRepository.Request,
     transaction?: Transaction,
   ): Promise<FindOrCreateConversationRepository.Response | null> {
     const existingConversation = await this.findConversationByContactId({ contactId }, transaction)
     if (existingConversation && existingConversation.status === "open") {
       return existingConversation
     }
-    return await this.createConversation({ contactId, adminId, status }, transaction)
+    return await this.createConversation({ contactId, adminId, mode, status }, transaction)
   }
 
   async createConversation(

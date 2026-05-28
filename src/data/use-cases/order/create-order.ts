@@ -6,16 +6,14 @@ import { OrderProduct } from "../../../domain/models/entities/OrderProduct"
 import { Product } from "../../../domain/models/entities/Product"
 import { User } from "../../../domain/models/entities/User"
 import { ICreateOrder } from "../../../domain/use-cases/order/create-order"
+import { SocketIoHelper } from "../../../presentation/helpers/SocketIoHelper"
 import { CreateOrderRepository } from "../../protocols/order/create-order-repository"
 import { GetOrderRepository } from "../../protocols/order/get-order-repository"
 
 export class CreateOrder implements ICreateOrder {
-  constructor(
-    private readonly createOrderRepository: CreateOrderRepository,
-    readonly getOrderRepository: GetOrderRepository,
-  ) {}
+  constructor(private readonly orderRepository: CreateOrderRepository & GetOrderRepository) {}
   async createOrder(request: ICreateOrder.Request): Promise<ICreateOrder.Response> {
-    const createdOrder = await this.createOrderRepository.createOrder({
+    const createdOrder = await this.orderRepository.createOrder({
       userId: request.adminId,
       status: "pending",
       products: request.products,
@@ -27,13 +25,12 @@ export class CreateOrder implements ICreateOrder {
       return
     }
 
-    const order = await this.getOrderRepository.getOrder({ orderId: createdOrder.id })
+    const order = await this.orderRepository.getOrder({ orderId: createdOrder.id })
     if (!order) {
       return
     }
 
-    // Return a basic Order object
-    return new Order(
+    const orderModel = new Order(
       order.id,
       order.status,
       order.orderProducts.map(
@@ -73,5 +70,9 @@ export class CreateOrder implements ICreateOrder {
           )
         : undefined,
     )
+
+    SocketIoHelper.instance.io.emit("new-order", orderModel.toJson())
+
+    return orderModel
   }
 }

@@ -1,0 +1,1 @@
+I need to refactor every SocketIoHelper.instance.io.emit to be in here, this way domain is decoupled from the implementation

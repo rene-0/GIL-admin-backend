@@ -12,7 +12,7 @@ export namespace FindOrCreateConversationRepository {
     contactId: string
     adminId?: string
     status?: string
-    mode?: string
+    mode?: "ai" | "agent"
   }
 
   export type Response = {
