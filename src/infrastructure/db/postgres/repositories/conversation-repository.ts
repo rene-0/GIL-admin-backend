@@ -95,7 +95,7 @@ export class ConversationsRepository
             "updatedAt"
           from "Messages"
           where "conversationId" = c.id
-          order by "createdAt" desc, id desc
+          order by "sentAt" desc, id desc
           limit 1
         ) m on true
         where c.id = :id
@@ -158,7 +158,7 @@ export class ConversationsRepository
             "updatedAt"
           from "Messages"
           where "conversationId" = c.id
-          order by "createdAt" desc, id desc
+          order by "sentAt" desc, id desc
           limit 1
         ) m on true
         where c."contactId" = :contactId
@@ -223,7 +223,7 @@ export class ConversationsRepository
             "updatedAt"
           from "Messages"
           where "conversationId" = c.id
-          order by "createdAt" desc, id desc
+          order by "sentAt" desc, id desc
           limit 1
         ) m on true
         ${whereClause}
