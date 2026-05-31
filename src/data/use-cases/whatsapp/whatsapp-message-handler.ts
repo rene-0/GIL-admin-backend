@@ -2,6 +2,7 @@ import { Transaction } from "sequelize"
 import { Message } from "../../../domain/models/entities/Message"
 import { ICanCreateOrder } from "../../../domain/use-cases/can/can-create-order"
 import { IFindOrCreateConversation } from "../../../domain/use-cases/conversation/find-or-create-conversation"
+import { IUpdateConversation } from "../../../domain/use-cases/conversation/update-conversation"
 import { ICreateOrder } from "../../../domain/use-cases/order/create-order"
 import { IWhatsappMessageHandler } from "../../../domain/use-cases/whatsapp/whatsapp-message-handler"
 import { Content, GeminiClient } from "../../../infrastructure/db/postgres/helpers/gemini/gemini-client"
@@ -28,6 +29,7 @@ export class WhatsappMessageHandler implements IWhatsappMessageHandler {
     private readonly getOrdersByContactIdRepository: GetOrdersByContactIdRepository,
     private readonly createOrder: ICreateOrder,
     private readonly canCreateOrder: ICanCreateOrder,
+    private readonly updateConversation: IUpdateConversation,
   ) {}
   async receiveMessage(request: IWhatsappMessageHandler.Request): Promise<IWhatsappMessageHandler.Response> {
     const transaction = await SequelizeHelper.instance.sequelize.transaction()
@@ -214,9 +216,9 @@ export class WhatsappMessageHandler implements IWhatsappMessageHandler {
     const finalTextResponse = textResponses.join("\n")
 
     const createOrderFunctionCall = generatedResponse.find((part) => part?.functionCall?.name === "createOrder")
-    const createOrderArgs = createOrderFunctionCall?.functionCall?.args
+    const createOrderFunctionArgs = createOrderFunctionCall?.functionCall?.args
 
-    if (createOrderFunctionCall && createOrderArgs) {
+    if (createOrderFunctionCall && createOrderFunctionArgs) {
       console.log("Gemini wants to call createOrder", JSON.stringify(createOrderFunctionCall, null, 2))
       const canCreateOrder = await this.canCreateOrder.canCreateOrder({ contactId: contact.id })
 
@@ -225,11 +227,24 @@ export class WhatsappMessageHandler implements IWhatsappMessageHandler {
       } else {
         await this.createOrder.createOrder({
           adminId: undefined,
-          products: createOrderArgs.products,
+          products: createOrderFunctionArgs.products,
           contactId: contact.id,
           conversationId: conversation.id,
         })
       }
+    }
+
+    const requestHumanInterventionFunctionCall = generatedResponse.find((part) => part?.functionCall?.name === "requestHumanIntervention")
+    const requestHumanInterventionFunctionArgs = requestHumanInterventionFunctionCall?.functionCall?.args
+
+    if (requestHumanInterventionFunctionCall && requestHumanInterventionFunctionArgs) {
+      console.log("Gemini requests human intervention", JSON.stringify(requestHumanInterventionFunctionCall, null, 2))
+      const reason = requestHumanInterventionFunctionArgs.reason || "No reason provided"
+      console.log(`Requesting human intervention for contact ${contact.id} due to reason: ${reason}`)
+      await this.updateConversation.updateConversation({
+        id: conversation.id,
+        mode: "agent",
+      })
     }
 
     if (!finalTextResponse) {

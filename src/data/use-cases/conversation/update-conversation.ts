@@ -2,6 +2,7 @@ import { Contact } from "../../../domain/models/entities/Contact"
 import { Conversation } from "../../../domain/models/entities/Conversation"
 import { Message } from "../../../domain/models/entities/Message"
 import { IUpdateConversation } from "../../../domain/use-cases/conversation/update-conversation"
+import { SocketIoHelper } from "../../../presentation/helpers/SocketIoHelper"
 import { FindConversationByIdRepository } from "../../protocols/conversation/find-conversation-by-id"
 import { UpdateConversationRepository } from "../../protocols/conversation/update-conversation-repository"
 
@@ -17,7 +18,7 @@ export class UpdateConversation implements IUpdateConversation {
     if (!conversation) {
       throw new Error("Conversa não encontrada.")
     }
-    return new Conversation(
+    const conversationModel = new Conversation(
       conversation.id,
       conversation.contactId,
       conversation.adminId,
@@ -49,5 +50,7 @@ export class UpdateConversation implements IUpdateConversation {
           )
         : undefined,
     )
+    SocketIoHelper.instance.io.emit("update-conversation", conversationModel.toJson())
+    return conversationModel
   }
 }

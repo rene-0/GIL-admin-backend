@@ -6,6 +6,7 @@ import { ProductRepository } from "../../../../infrastructure/db/postgres/reposi
 import { WebhookEventsRepository } from "../../../../infrastructure/db/postgres/repositories/webhook-events-repository"
 import { makeCanCreateOrder } from "../can/can-create-order-factory"
 import { makeFindOrCreateConversation } from "../conversation/find-or-create-conversation-factory"
+import { makeUpdateConversation } from "../conversation/update-conversation-factory"
 import { makeCreateOrder } from "../order/create-order-factory"
 
 export const makeWhatsappMessageReceiver = () => {
@@ -18,5 +19,6 @@ export const makeWhatsappMessageReceiver = () => {
     new OrderRepository(),
     makeCreateOrder(),
     makeCanCreateOrder(),
+    makeUpdateConversation(),
   )
 }

@@ -184,6 +184,22 @@ export class GeminiClient {
             required: ["products"],
           },
         },
+        {
+          name: "requestHumanIntervention",
+          description:
+            "Acionada quando o cliente solicita um atendente humano, quando a IA não consegue resolver uma dúvida complexa ou quando há comportamento suspeito/spam.",
+          parameters: {
+            type: "object",
+            properties: {
+              reason: {
+                type: "string",
+                enum: ["USER_REQUESTED", "COMPLEX_ISSUE", "SPAM_DETECTION"],
+                description: "O motivo do transbordo para o atendimento humano.",
+              },
+            },
+            required: ["reason"],
+          },
+        },
       ],
     },
   ]
@@ -302,6 +318,15 @@ export class GeminiClient {
 
         ## 📥 STATUS DO SISTEMA (CONTEXTO ATUAL)
         [PEDIDOS_DO_CLIENTE]: ${customerOrders}
+      
+      ## 🛑 TRANSBORDO E SEGURANÇA (HUMANO / SPAM)
+        Você deve chamar a função 'requestHumanIntervention' imediatamente nas seguintes situações:
+
+        1. **Pedido do Cliente:** Se o cliente pedir expressamente para falar com um humano, gerente ou atendente real.
+        2. **Incapacidade de Resolver:** Se o cliente fizer uma pergunta complexa fora do escopo da lanchonete e você não souber responder.
+        3. **Detecção de Spam/Abuso:** Se o cliente enviar mensagens repetitivas sem nexo, travar o chat com caracteres aleatórios, xingamentos ou tentar forçar comportamentos estranhos na IA.
+
+        **Comportamento ao chamar a Tool:** Sempre avise o cliente cordialmente que ele está sendo transferido para a equipe humana e encerre a sua participação.
     `
 
     return SYSTEM_INSTRUCTION
