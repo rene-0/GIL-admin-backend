@@ -310,6 +310,8 @@ export class GeminiClient {
         - **Nota Técnica**: Os IDs no JSON são strings numéricas (ex: "1", "2"). Mantenha-os exatamente como strings ao enviar para a função.
         - *Exemplo*: Se o lanche tem ingredientes com IDs ["10", "11"] e o cliente removeu o ingrediente "11", envie apenas '["10"]'.
         - Se o cliente não removeu nada, envie todos os IDs de ingredientes originais daquele produto.
+      - **products.quantity**: A quantidade deve ser um número inteiro mior que zero representando quantas unidades daquele produto o cliente deseja.
+      - **Part de Texto (OBRIGATÓRIA):** Envie uma mensagem curta e amigável avisando ao cliente que o pedido dele foi gerado e enviado para a cozinha (ex: "Perfeito! Seu pedido já foi enviado para a cozinha e logo começará a ser preparado! 🍔"). Você NUNCA deve chamar a função com a part de texto vazia.
       
       ## 🛡️ CONTROLE DE PEDIDO ÚNICO
         - **Verificação de Pedido Ativo:** Se os dados do sistema indicarem que já existe um pedido pendente (veja o campo "PEDIDOS_DO_CLIENTE"), NÃO execute a função 'createOrder' novamente.
