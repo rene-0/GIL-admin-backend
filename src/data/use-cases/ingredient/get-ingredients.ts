@@ -5,8 +5,8 @@ import { GetIngredientsRepository } from "../../protocols/ingredient/get-ingredi
 export class GetIngredients implements IGetIngredients {
   constructor(private readonly getIngredientsRepository: GetIngredientsRepository) {}
 
-  async getIngredients({ offset, limit }: IGetIngredients.Request): Promise<IGetIngredients.Response> {
-    const result = await this.getIngredientsRepository.getIngredients({ offset, limit })
+  async getIngredients({ offset, limit, name }: IGetIngredients.Request): Promise<IGetIngredients.Response> {
+    const result = await this.getIngredientsRepository.getIngredients({ offset, limit, name })
 
     return {
       data: result.data.map((ingredient) => new Ingredient(ingredient.id, ingredient.name, ingredient.createdAt, ingredient.updatedAt)),

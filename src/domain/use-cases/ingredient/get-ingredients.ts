@@ -8,6 +8,7 @@ export namespace IGetIngredients {
   export type Request = {
     offset: number
     limit: number
+    name?: string
   }
 
   export type Response = {

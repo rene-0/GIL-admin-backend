@@ -6,6 +6,7 @@ export namespace GetIngredientsRepository {
   export type Request = {
     offset: number
     limit: number
+    name?: string
   }
 
   export type Ingredient = {

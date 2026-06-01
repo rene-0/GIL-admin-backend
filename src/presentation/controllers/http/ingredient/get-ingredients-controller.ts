@@ -18,9 +18,9 @@ export class GetIngredientsController implements HttpController {
         return badRequest(errors)
       }
 
-      const { offset, limit } = value
+      const { offset, limit, name } = value
 
-      const result = await this.getIngredients.getIngredients({ offset, limit })
+      const result = await this.getIngredients.getIngredients({ offset, limit, name })
       return ok({
         data: result.data.map((ingredient) => ingredient.toJson()),
         pagination: {
@@ -37,7 +37,7 @@ export class GetIngredientsController implements HttpController {
 }
 
 export namespace GetIngredientsController {
-  export type HttpRequest = Request<any, any, any, { offset?: string; limit?: string }>
+  export type HttpRequest = Request<any, any, any, { offset?: string; limit?: string; name?: string }>
 
   export type Response = {
     data: IngredientJson[]

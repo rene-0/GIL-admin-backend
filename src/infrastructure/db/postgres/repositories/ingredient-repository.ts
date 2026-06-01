@@ -28,26 +28,35 @@ export class IngredientRepository
     return ingredient
   }
 
-  async getIngredients({ offset, limit }: GetIngredientsRepository.Request): Promise<GetIngredientsRepository.Response> {
-    const [countResult] = await this.sequelize.query<{ total: number }>(
-      `
+  async getIngredients({ offset, limit, name }: GetIngredientsRepository.Request): Promise<GetIngredientsRepository.Response> {
+    const countFilterSql = name ? `where lower(name) like :name` : ""
+    const countSql = `
       select count(*) as total
       from "Ingredients"
-    `,
-      {
-        type: QueryTypes.SELECT,
-      },
-    )
+      ${countFilterSql}
+    `
 
+    const replacements: any = { limit, offset }
+    if (name) {
+      replacements.name = `%${name.trim().toLowerCase()}%`
+    }
+
+    const [countResult] = await this.sequelize.query<{ total: number }>(countSql, {
+      replacements,
+      type: QueryTypes.SELECT,
+    })
+
+    const searchSql = name ? `where lower(name) like :name` : ""
     const ingredients = await this.sequelize.query<GetIngredientsRepository.Ingredient>(
       `
       select id, name, "createdAt", "updatedAt"
       from "Ingredients"
+      ${searchSql}
       order by "createdAt" desc
       limit :limit offset :offset
     `,
       {
-        replacements: { limit, offset },
+        replacements,
         type: QueryTypes.SELECT,
       },
     )
