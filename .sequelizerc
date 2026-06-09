@@ -4,5 +4,5 @@ const path = require('path');
 module.exports = {
   config: path.resolve('dist', 'infrastructure', 'db', 'postgres', 'config', 'database-config.js'),
   migrationsPath: path.resolve('dist', 'infrastructure', 'db', 'postgres', 'migrations'),
-  seedersPath: path.resolve('dist', 'infrastructure', 'db', 'postgres', 'seeders')
+  seedersPath: path.resolve('dist', 'infrastructure', 'db', 'postgres', 'seeds')
 };

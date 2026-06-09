@@ -21,6 +21,7 @@ export class GetOrdersController implements HttpController {
       const { offset, limit } = value
       const result = await this.getOrders.getOrders({ offset, limit })
 
+      // Todo: change response to be the same of order.json, the client should be responsible to format the data as it wants, not the controller
       return ok({
         data: result.data.map((order) => {
           const orderJson = order.toJson()

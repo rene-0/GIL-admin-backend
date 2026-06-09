@@ -5,6 +5,7 @@
   "scripts": {
     "dev": "ts-node-dev --respawn --transpile-only --poll src/main/server.ts",
     "migrate": "npm run build && sequelize db:migrate",
+    "seed": "npm run build && sequelize db:seed:all",
     "build": "rimraf dist && tsc",
     "reinstall": "rimraf node_modules && rimraf package-lock.json && npm i"
   },
