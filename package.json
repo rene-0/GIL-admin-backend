@@ -4,8 +4,8 @@
   "main": "index.js",
   "scripts": {
     "dev": "ts-node-dev --respawn --transpile-only --poll src/main/server.ts",
-    "migrate": "npm run build && sequelize db:migrate",
-    "seed": "npm run build && sequelize db:seed:all",
+    "migrate": "sequelize db:migrate",
+    "seed": "sequelize db:seed:all",
     "build": "rimraf dist && tsc",
     "reinstall": "rimraf node_modules && rimraf package-lock.json && npm i"
   },
@@ -31,6 +31,7 @@
     "pg": "^8.18.0",
     "pg-hstore": "^2.3.4",
     "sequelize": "^6.37.7",
+    "sequelize-cli": "^6.6.5",
     "socket.io": "^4.8.3"
   },
   "devDependencies": {
@@ -39,7 +40,6 @@
     "@types/express": "^5.0.6",
     "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^25.2.0",
-    "sequelize-cli": "^6.6.5",
     "ts-node": "^10.9.2",
     "ts-node-dev": "^2.0.0",
     "typescript": "^5.9.3"
