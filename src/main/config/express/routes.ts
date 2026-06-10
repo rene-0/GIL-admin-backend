@@ -4,7 +4,11 @@ import fg from "fast-glob"
 export default (app: Express): void => {
   const router = Router()
   app.use("/api", router)
-  fg.sync("**/src/main/routes/**routes.ts").map(async (file) => {
-    ;(await import(`../../../../${file}`)).default(router)
+  const files = fg.sync("**/*routes.{ts,js}", {
+    cwd: `${__dirname}/../../routes`,
+    absolute: true,
+  })
+  files.map(async (file) => {
+    ;(await import(file)).default(router)
   })
 }
