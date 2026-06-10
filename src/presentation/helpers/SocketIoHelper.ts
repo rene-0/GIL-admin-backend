@@ -6,7 +6,7 @@ export class SocketIoHelper {
   public io: Server
 
   private constructor(server: http.Server) {
-    this.io = new Server(server, { cors: { origin: "*" } }) // Todo: Change origin to production URL in production environment
+    this.io = new Server(server, { cors: { origin: process.env.CORS_ORIGIN } })
   }
 
   public static createInstance(server: http.Server) {
