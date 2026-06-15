@@ -14,7 +14,8 @@ export namespace FindAdminByEmailRepository {
     name: Admin["name"]
     email: Admin["email"]
     password: Admin["password"]
+    failedAttempts?: number
     createdAt: string
     updatedAt: string
-  }
+  } | null
 }

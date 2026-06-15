@@ -22,5 +22,6 @@ export namespace IAuthentication {
     password?: never
     accessToken: AccessToken
     refreshToken: string
+    error: false
   } | null
 }

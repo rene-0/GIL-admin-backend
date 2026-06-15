@@ -7,9 +7,10 @@ export interface UpdateAdminRepository {
 export namespace UpdateAdminRepository {
   export type Request = {
     id: Admin["id"]
-    name: Admin["name"]
-    email: Admin["email"]
+    name?: Admin["name"]
+    email?: Admin["email"]
     password?: Admin["password"]
+    failedAttempts?: number
   }
 
   export type Response = {
@@ -18,5 +19,6 @@ export namespace UpdateAdminRepository {
     email: Admin["email"]
     createdAt: string
     updatedAt: string
+    failedAttempts?: number
   }
 }
