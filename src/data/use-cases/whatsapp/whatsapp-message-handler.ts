@@ -1,22 +1,14 @@
-import { Transaction } from "sequelize"
 import { Message } from "../../../domain/models/entities/Message"
-import { ICanCreateOrder } from "../../../domain/use-cases/can/can-create-order"
 import { IFindOrCreateConversation } from "../../../domain/use-cases/conversation/find-or-create-conversation"
-import { IUpdateConversation } from "../../../domain/use-cases/conversation/update-conversation"
-import { ICreateOrder } from "../../../domain/use-cases/order/create-order"
 import { IWhatsappMessageHandler } from "../../../domain/use-cases/whatsapp/whatsapp-message-handler"
-import { Content, GeminiClient } from "../../../infrastructure/db/postgres/helpers/gemini/gemini-client"
-import { RedisClient } from "../../../infrastructure/db/postgres/helpers/redis"
+import { bullMQManager } from "../../../infrastructure/db/postgres/helpers/bullmq"
 import { SequelizeHelper } from "../../../infrastructure/db/postgres/helpers/sequelize-helper"
 import { SocketIoHelper } from "../../../presentation/helpers/SocketIoHelper"
 import { FindOrCreateContactRepository } from "../../protocols/contact/find-or-create-contact"
 import { UpdateContactLastMessageAtRepository } from "../../protocols/contact/update-contact-last-message-at"
-import { FindOrCreateConversationRepository } from "../../protocols/conversation/find-or-create-conversation"
 import { CreateMessageRepository } from "../../protocols/message/create-message-repository"
 import { FindConversationMessagesRepository } from "../../protocols/message/find-conversation-messages-repository"
 import { SendMessageRepository } from "../../protocols/message/send-message-repository"
-import { GetOrdersByContactIdRepository } from "../../protocols/order/get-orders-by-client-id-repository"
-import { GetProductsRepository } from "../../protocols/product/get-products-repository"
 import { FindWebhookEventByIdRepository } from "../../protocols/whatsapp/find-webhook-event-by-id"
 
 export class WhatsappMessageHandler implements IWhatsappMessageHandler {
@@ -25,11 +17,6 @@ export class WhatsappMessageHandler implements IWhatsappMessageHandler {
     private readonly messageRepository: CreateMessageRepository & FindConversationMessagesRepository & SendMessageRepository,
     private readonly contactsRepository: FindOrCreateContactRepository & UpdateContactLastMessageAtRepository,
     private readonly findOrCreateConversation: IFindOrCreateConversation,
-    private readonly getProductsRepository: GetProductsRepository,
-    private readonly getOrdersByContactIdRepository: GetOrdersByContactIdRepository,
-    private readonly createOrder: ICreateOrder,
-    private readonly canCreateOrder: ICanCreateOrder,
-    private readonly updateConversation: IUpdateConversation,
   ) {}
   async receiveMessage(request: IWhatsappMessageHandler.Request): Promise<IWhatsappMessageHandler.Response> {
     const transaction = await SequelizeHelper.instance.sequelize.transaction()
@@ -123,29 +110,22 @@ export class WhatsappMessageHandler implements IWhatsappMessageHandler {
         )
       }
 
-      // simple debounce. Todo: implementar uma solução mais robusta
-      const myTimestamp = Date.now()
-      const redis = RedisClient.getInstance().client
-      const debounceKey = `last_msg_time:${contactId}`
-      await redis.set(debounceKey, myTimestamp)
-
-      await new Promise((resolve) => setTimeout(resolve, 3000))
-
-      const latestTimestamp = await redis.get(debounceKey)
-      if (Number(latestTimestamp) !== myTimestamp) {
-        console.log("Hit the debounce, skipping message processing", { contactId, myTimestamp, latestTimestamp })
-        await transaction.commit()
-        return
-      }
-      // simple debounce
-
       if (conversation.mode === "ai") {
-        const iaAnswer = await this.getGeminiAnswer(conversation, contact, transaction)
-        if (iaAnswer) {
-          newMessages.push(iaAnswer)
-        } else {
-          console.log("No answer maybe function call")
-        }
+        // Remove o job anterior caso exista para evitar múltiplas respostas do Gemini
+        // Junto com delay cria efeito de debounce, garantindo que o Gemini só responda depois que o cliente parar de enviar mensagens por 3 segundos
+        bullMQManager.removeJobIfExists("send-gemini-answer", `gemini-answer-${conversation.id}`)
+        // Idealmente usar outbox pattern para evitar inconsistências, mas para simplificar estamos publicando o job diretamente
+        bullMQManager.publish(
+          "send-gemini-answer",
+          "process-conversation",
+          {
+            conversationId: conversation.id,
+          },
+          {
+            delay: 3000,
+            jobId: `gemini-answer-${conversation.id}`,
+          },
+        )
       }
 
       await transaction.commit()
@@ -185,102 +165,5 @@ export class WhatsappMessageHandler implements IWhatsappMessageHandler {
       default:
         return ""
     }
-  }
-
-  async getGeminiAnswer(
-    conversation: FindOrCreateConversationRepository.Response,
-    contact: FindOrCreateContactRepository.Response,
-    transaction: Transaction,
-  ): Promise<Message | undefined> {
-    const reversedHistory = await this.messageRepository.findConversationMessages({ conversationId: conversation.id }, transaction)
-    const conversationHistory = reversedHistory.reverse()
-    const historyForGemini: Content[] = conversationHistory.map(({ sender, content }) => ({
-      role: sender === "customer" ? "user" : "model",
-      parts: [{ text: content }],
-    }))
-
-    const products = await this.getProductsRepository.getProducts({}) // To do: Maybe cache this in Redis for performance
-
-    const contactOrders = await this.getOrdersByContactIdRepository.getOrdersByContactId({ contactId: contact.id }) // To do: also cache this in Redis for performance
-
-    const generatedResponse = await new GeminiClient(products.data, contactOrders).generateContent(historyForGemini)
-
-    if (!generatedResponse) {
-      throw new Error("Failed to generate response from Gemini")
-    }
-
-    const textResponses = generatedResponse
-      .filter((part) => part.text)
-      .map((part) => part.text?.trim())
-      .filter(Boolean)
-    const finalTextResponse = textResponses.join("\n")
-
-    const createOrderFunctionCall = generatedResponse.find((part) => part?.functionCall?.name === "createOrder")
-    const createOrderFunctionArgs = createOrderFunctionCall?.functionCall?.args
-
-    if (createOrderFunctionCall && createOrderFunctionArgs) {
-      console.log("Gemini wants to call createOrder", JSON.stringify(createOrderFunctionCall, null, 2))
-      const canCreateOrder = await this.canCreateOrder.canCreateOrder({ contactId: contact.id })
-
-      if (canCreateOrder !== true) {
-        console.log("Cant create order, reason:", canCreateOrder)
-      } else {
-        await this.createOrder.createOrder({
-          adminId: undefined,
-          products: createOrderFunctionArgs.products,
-          contactId: contact.id,
-          conversationId: conversation.id,
-        })
-      }
-    }
-
-    const requestHumanInterventionFunctionCall = generatedResponse.find((part) => part?.functionCall?.name === "requestHumanIntervention")
-    const requestHumanInterventionFunctionArgs = requestHumanInterventionFunctionCall?.functionCall?.args
-
-    if (requestHumanInterventionFunctionCall && requestHumanInterventionFunctionArgs) {
-      console.log("Gemini requests human intervention", JSON.stringify(requestHumanInterventionFunctionCall, null, 2))
-      const reason = requestHumanInterventionFunctionArgs.reason || "No reason provided"
-      console.log(`Requesting human intervention for contact ${contact.id} due to reason: ${reason}`)
-      await this.updateConversation.updateConversation({
-        id: conversation.id,
-        mode: "agent",
-      })
-    }
-
-    if (!finalTextResponse) {
-      return undefined
-    }
-
-    const iaMessage = await this.messageRepository.sendMessage(
-      {
-        content: finalTextResponse,
-        adminId: undefined,
-        contactId: contact.id,
-        conversationId: conversation.id,
-        to: contact.phoneNumber,
-        sender: "ai",
-      },
-      transaction,
-    )
-
-    if (!iaMessage) {
-      throw new Error("Failed to save AI message to database")
-    }
-
-    const message = new Message(
-      iaMessage.id,
-      iaMessage.content,
-      iaMessage.type,
-      iaMessage.from,
-      iaMessage.sender,
-      iaMessage.adminId,
-      iaMessage.contactId,
-      iaMessage.conversationId,
-      iaMessage.sentAt,
-      iaMessage.createdAt,
-      iaMessage.updatedAt,
-    )
-
-    return message
   }
 }

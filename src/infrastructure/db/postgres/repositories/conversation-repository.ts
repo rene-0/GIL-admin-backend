@@ -8,6 +8,7 @@ import { GetConversationsRepository } from "../../../../data/protocols/conversat
 import { UpdateConversationRepository } from "../../../../data/protocols/conversation/update-conversation-repository"
 import { SequelizeHelper } from "../helpers/sequelize-helper"
 
+// Should be Conversation instead of Conversations
 export class ConversationsRepository
   implements
     CreateConversationRepository,
@@ -51,7 +52,10 @@ export class ConversationsRepository
     )
   }
 
-  async findConversationById({ id }: FindConversationByIdRepository.Request): Promise<FindConversationByIdRepository.Response | null> {
+  async findConversationById(
+    { id }: FindConversationByIdRepository.Request,
+    transaction: Transaction,
+  ): Promise<FindConversationByIdRepository.Response | null> {
     return await this.sequelize.query<FindConversationByIdRepository.Response>(
       `select
           c.id,
@@ -107,6 +111,7 @@ export class ConversationsRepository
         type: QueryTypes.SELECT,
         plain: true,
         nest: true,
+        transaction,
       },
     )
   }

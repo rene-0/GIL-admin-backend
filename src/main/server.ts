@@ -3,7 +3,7 @@ dotenv.config()
 // I must be imported before any other module that uses environment variables
 
 import http from "http"
-import { rabbit } from "../infrastructure/db/postgres/helpers/rabbitmq"
+import { bullMQManager } from "../infrastructure/db/postgres/helpers/bullmq"
 import { RedisClient } from "../infrastructure/db/postgres/helpers/redis"
 import { SequelizeHelper } from "../infrastructure/db/postgres/helpers/sequelize-helper"
 import { SocketIoHelper } from "../presentation/helpers/SocketIoHelper"
@@ -16,8 +16,8 @@ SequelizeHelper.connect()
     SocketIoHelper.createInstance(httpServer)
     ;(await import("./config/web-socket/config")).default(SocketIoHelper.instance.io)
     ;(await import("./config/queue/attach-consumers")).default()
-    await rabbit.connect()
     await RedisClient.createInstance()
+    await bullMQManager.connect()
     httpServer.listen(port)
     console.log(`Server running at http://localhost:${port}`)
   })

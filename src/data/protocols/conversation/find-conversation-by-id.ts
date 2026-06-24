@@ -1,5 +1,10 @@
+import { Transaction } from "sequelize"
+
 export interface FindConversationByIdRepository {
-  findConversationById(request: FindConversationByIdRepository.Request): Promise<FindConversationByIdRepository.Response | null>
+  findConversationById(
+    request: FindConversationByIdRepository.Request,
+    transaction?: Transaction,
+  ): Promise<FindConversationByIdRepository.Response | null>
 }
 
 export namespace FindConversationByIdRepository {
