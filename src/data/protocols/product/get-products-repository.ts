@@ -9,6 +9,7 @@ export namespace GetProductsRepository {
     offset?: number
     limit?: number
     name?: string
+    ids?: string[]
   }
 
   export type QueryResponse = {

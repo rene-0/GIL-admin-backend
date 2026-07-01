@@ -21,29 +21,8 @@ export class GetOrdersController implements HttpController {
       const { offset, limit } = value
       const result = await this.getOrders.getOrders({ offset, limit })
 
-      // Todo: change response to be the same of order.json, the client should be responsible to format the data as it wants, not the controller
       return ok({
-        data: result.data.map((order) => {
-          const orderJson = order.toJson()
-          return {
-            id: orderJson.id,
-            status: orderJson.status,
-            admin: orderJson.admin,
-            contact: orderJson.contact,
-            total: orderJson.total,
-            products: orderJson.orderProducts.map((orderProduct) => ({
-              id: orderProduct.product.id,
-              name: orderProduct.product.name,
-              quantity: orderProduct.quantity,
-              price: orderProduct.product.price,
-              ingredients: orderProduct.product.ingredients,
-              createdAt: orderProduct.createdAt,
-              updatedAt: orderProduct.updatedAt,
-            })),
-            createdAt: orderJson.createdAt,
-            updatedAt: orderJson.updatedAt,
-          }
-        }),
+        data: result.data.map((order) => order.toJson()),
         pagination: {
           total: result.total,
           offset: result.offset ?? 0,
@@ -61,7 +40,7 @@ export namespace GetOrdersController {
   export type HttpRequest = Request<any, any, any, { offset?: number; limit?: number }>
 
   export type Response = {
-    data: Order[]
+    data: OrderJson[]
     pagination: Pagination
   }
 
@@ -72,14 +51,23 @@ export namespace GetOrdersController {
     pages: number
   }
 
-  type Order = {
+  type OrderJson = {
     id: string
     status: string
     admin?: Admin
     user?: User
     contact?: Contact
     total: number
-    products: Product[]
+    orderProducts: OrderProducts[]
+    createdAt: string
+    updatedAt: string
+  }
+
+  type OrderProducts = {
+    id: string
+    orderId: string
+    product: Product
+    quantity: number
     createdAt: string
     updatedAt: string
   }
@@ -87,7 +75,6 @@ export namespace GetOrdersController {
   type Product = {
     id: string
     name: string
-    quantity: number
     price: number
     ingredients: Ingredient[]
     createdAt: string

@@ -19,7 +19,7 @@ export class OrderRepository
     FindContactPendingOrdersRepository
 {
   constructor(private readonly sequelize = SequelizeHelper.instance.sequelize) {}
-  async updateOrder(request: UpdateOrderRepository.Request): Promise<UpdateOrderRepository.Response> {
+  async updateOrder(request: UpdateOrderRepository.Request): Promise<UpdateOrderRepository.Response | null> {
     const transaction = await this.sequelize.transaction()
     try {
       const replacements: Record<string, unknown> = { orderId: request.orderId }
@@ -29,21 +29,10 @@ export class OrderRepository
         setParts.push("status = :status")
         replacements.status = request.status
       }
+
       if (request.contactId !== undefined) {
         setParts.push('"contactId" = :contactId')
         replacements.contactId = request.contactId
-      }
-      if (request.conversationId !== undefined) {
-        setParts.push('"conversationId" = :conversationId')
-        replacements.conversationId = request.conversationId
-      }
-      if (request.userId !== undefined) {
-        setParts.push('"userId" = :userId')
-        replacements.userId = request.userId
-      }
-      if (request.adminId !== undefined) {
-        setParts.push('"adminId" = :adminId')
-        replacements.adminId = request.adminId
       }
 
       let orderId: string
@@ -61,8 +50,7 @@ export class OrderRepository
         )
         orderId = order?.id
         if (!orderId) {
-          await transaction.rollback()
-          return null
+          throw new Error("Order id not found")
         }
       } else {
         const [order] = await this.sequelize.query<{ id: string }>(`SELECT id FROM "Orders" WHERE id = :orderId`, {
@@ -72,8 +60,7 @@ export class OrderRepository
         })
         orderId = order?.id
         if (!orderId) {
-          await transaction.rollback()
-          return null
+          throw new Error("Order id not found")
         }
         await this.sequelize.query(`UPDATE "Orders" SET "updatedAt" = NOW() WHERE id = :orderId`, {
           replacements,
@@ -84,10 +71,12 @@ export class OrderRepository
 
       if (request.products) {
         await this.sequelize.query(
-          `DELETE FROM "OrderProductsIngredients"
-             WHERE "orderProductId" IN (
-               SELECT id FROM "OrderProducts" WHERE "orderId" = :orderId
-             )`,
+          `
+            DELETE FROM "OrderProductsIngredients"
+            WHERE "orderProductId" IN (
+              SELECT id FROM "OrderProducts" WHERE "orderId" = :orderId
+            )
+          `,
           {
             replacements,
             type: QueryTypes.DELETE,
@@ -103,9 +92,11 @@ export class OrderRepository
 
         for (const item of request.products) {
           const [orderProduct] = await this.sequelize.query<{ id: string }>(
-            `INSERT INTO "OrderProducts" ("orderId", "productId", quantity, "createdAt", "updatedAt")
-               VALUES (:orderId, :productId, :quantity, NOW(), NOW())
-               RETURNING id`,
+            `
+              INSERT INTO "OrderProducts" ("orderId", "productId", quantity, "createdAt", "updatedAt")
+              VALUES (:orderId, :productId, :quantity, NOW(), NOW())
+              RETURNING id
+            `,
             {
               replacements: {
                 orderId,
@@ -119,9 +110,10 @@ export class OrderRepository
 
           for (const ingredientId of item.ingredients) {
             await this.sequelize.query(
-              `INSERT INTO "OrderProductsIngredients"
-                 ("orderProductId", "ingredientId", "createdAt", "updatedAt")
-                 VALUES (:orderProductId, :ingredientId, NOW(), NOW())`,
+              `
+                INSERT INTO "OrderProductsIngredients" ("orderProductId", "ingredientId", "createdAt", "updatedAt")
+                VALUES (:orderProductId, :ingredientId, NOW(), NOW())
+              `,
               {
                 replacements: {
                   orderProductId: orderProduct.id,

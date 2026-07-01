@@ -9,6 +9,7 @@ export namespace IGetProducts {
     offset: number
     limit: number
     name?: string
+    ids?: string[]
   }
 
   export type Response = {

@@ -1,7 +1,7 @@
 import { Order } from "../../../domain/models/entities/Order"
 
 export interface UpdateOrderRepository {
-  updateOrder: (request: UpdateOrderRepository.Request) => Promise<UpdateOrderRepository.Response>
+  updateOrder: (request: UpdateOrderRepository.Request) => Promise<UpdateOrderRepository.Response | null>
 }
 
 export namespace UpdateOrderRepository {
@@ -15,9 +15,6 @@ export namespace UpdateOrderRepository {
     orderId: string
     status?: Order["status"]
     contactId?: string
-    conversationId?: string
-    userId?: string
-    adminId?: string
     products?: Product[]
   }
 

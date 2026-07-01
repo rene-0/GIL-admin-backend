@@ -16,26 +16,7 @@ export class GetOrderController implements HttpController {
         return notFound("Pedido não encontrado.")
       }
 
-      const orderJson = order.toJson()
-
-      return ok({
-        id: orderJson.id,
-        status: orderJson.status,
-        admin: orderJson.admin,
-        contact: orderJson.contact,
-        total: orderJson.total,
-        products: orderJson.orderProducts.map((orderProduct) => ({
-          id: orderProduct.product.id,
-          name: orderProduct.product.name,
-          quantity: orderProduct.quantity,
-          price: orderProduct.product.price,
-          ingredients: orderProduct.product.ingredients,
-          createdAt: orderProduct.createdAt,
-          updatedAt: orderProduct.updatedAt,
-        })),
-        createdAt: orderJson.createdAt,
-        updatedAt: orderJson.updatedAt,
-      })
+      return ok(order.toJson())
     } catch (error) {
       return serverError(error)
     }
@@ -51,8 +32,17 @@ export namespace GetOrderController {
     admin?: Admin
     user?: User
     contact?: Contact
-    products: Product[]
     total: number
+    orderProducts: OrderProducts[]
+    createdAt: string
+    updatedAt: string
+  }
+
+  type OrderProducts = {
+    id: string
+    orderId: string
+    product: Product
+    quantity: number
     createdAt: string
     updatedAt: string
   }
@@ -60,7 +50,6 @@ export namespace GetOrderController {
   type Product = {
     id: string
     name: string
-    quantity: number
     price: number
     ingredients: Ingredient[]
     createdAt: string

@@ -15,9 +15,6 @@ export namespace IUpdateOrder {
     orderId: string
     status?: Order["status"]
     contactId?: string
-    conversationId?: string
-    userId?: string
-    adminId?: string
     products?: Product[]
   }
 

@@ -21,17 +21,27 @@ export class ProductRepository
     limit = undefined,
     offset = undefined,
     name = undefined,
+    ids = undefined,
   }: GetProductsRepository.Request): Promise<GetProductsRepository.Response> {
-    const countFilterSql = name ? `where lower(p.name) like :name` : ""
+    const conditions: string[] = []
+    const replacements: any = {}
+
+    if (name) {
+      conditions.push(`lower(p.name) like :name`)
+      replacements.name = `%${name.trim().toLowerCase()}%`
+    }
+
+    if (ids && ids.length > 0) {
+      conditions.push(`p.id IN (:ids)`)
+      replacements.ids = ids
+    }
+
+    const countFilterSql = conditions.length > 0 ? `where ${conditions.join(" AND ")}` : ""
     const countSql = `
       select count(distinct p.id) as total
       from "Products" p
       ${countFilterSql}
     `
-    const replacements: any = {}
-    if (name) {
-      replacements.name = `%${name.trim().toLowerCase()}%`
-    }
 
     const countResult = await this.sequelize.query<{ total: number }>(countSql, {
       replacements,
@@ -41,7 +51,7 @@ export class ProductRepository
 
     const hasPagination = limit !== undefined && offset !== undefined
     const paginationSql = hasPagination ? "limit :limit offset :offset" : ""
-    const searchSql = name ? `where lower(name) like :name` : ""
+    const searchSql = conditions.length > 0 ? `where ${conditions.join(" AND ")}` : ""
 
     const products = await this.sequelize.query<GetProductsRepository.QueryResponse>(
       `
@@ -57,7 +67,7 @@ export class ProductRepository
         p."updatedAt"
       from (
         select *
-        from "Products"
+        from "Products" p
         ${searchSql}
         order by "createdAt" desc
         ${paginationSql}
