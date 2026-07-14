@@ -1,4 +1,5 @@
 import { SendGeminiAnswer } from "../../../../data/use-cases/whatsapp/send-gemini-answer"
+import { ConfigurationRepository } from "../../../../infrastructure/db/postgres/repositories/configuration-repository"
 import { ConversationsRepository } from "../../../../infrastructure/db/postgres/repositories/conversation-repository"
 import { MessageRepository } from "../../../../infrastructure/db/postgres/repositories/message-repository"
 import { OrderRepository } from "../../../../infrastructure/db/postgres/repositories/order-repository"
@@ -16,4 +17,5 @@ export const makeSendGeminiAnswer = () =>
     makeCreateOrder(),
     makeCanCreateOrder(),
     makeUpdateConversation(),
+    new ConfigurationRepository(),
   )

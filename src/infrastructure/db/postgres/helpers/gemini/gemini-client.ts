@@ -143,7 +143,6 @@ export type OrderProduct = {
 
 export class GeminiClient {
   private axiosInstance: AxiosInstance
-  private apiKey: string = process.env.GEMINI_API_KEY || ""
   private baseUrl = "https://generativelanguage.googleapis.com/v1beta/models"
   private model: GeminiModel = "gemini-2.5-flash"
   private tools?: Tool[] = [
@@ -205,6 +204,7 @@ export class GeminiClient {
   ]
 
   constructor(
+    private readonly apiKey: string,
     private readonly productsMenu: Product[],
     private readonly orders?: Order[],
   ) {

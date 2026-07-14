@@ -82,9 +82,10 @@ export class MessageRepository
 
   async sendMessage(
     { adminId, contactId, content, conversationId, sender, to }: SendMessageRepository.Request,
+    { whatsappKey, whatsappPhoneId, whatsappAccountId }: SendMessageRepository.WhatsappCredentials,
     transaction?: Transaction,
   ): Promise<SendMessageRepository.Response | null> {
-    const whatsappClient = await this.createWhatsappClient()
+    const whatsappClient = await this.createWhatsappClient(whatsappKey, whatsappAccountId)
     const whatsappMessage = await whatsappClient.sendMessage({ to: to, body: content })
     return await this.createMessage(
       {
@@ -92,7 +93,7 @@ export class MessageRepository
         content: content,
         type: "text",
         adminId: adminId,
-        from: process.env.WB_PHONE_ID!,
+        from: whatsappPhoneId,
         contactId: contactId,
         conversationId: conversationId,
         sender: sender,
@@ -127,10 +128,10 @@ export class MessageRepository
     )
   }
 
-  async createWhatsappClient(): Promise<WhatsappClient> {
-    if (!process.env.WB_ACCESS_TOKEN || !process.env.WB_ACCOUNT_ID || !process.env.WB_PHONE_ID) {
+  async createWhatsappClient(whatsappKey: string, whatsappAccountId: string): Promise<WhatsappClient> {
+    if (!whatsappKey || !whatsappAccountId) {
       throw new Error("WhatsApp credentials not found")
     }
-    return new WhatsappClient(process.env.WB_ACCESS_TOKEN, process.env.WB_PHONE_ID)
+    return new WhatsappClient(whatsappKey, whatsappAccountId)
   }
 }

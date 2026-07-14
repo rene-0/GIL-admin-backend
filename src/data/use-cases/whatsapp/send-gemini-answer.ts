@@ -6,6 +6,7 @@ import { ISendGeminiAnswer } from "../../../domain/use-cases/whatsapp/send-gemin
 import { Content, GeminiClient, Part } from "../../../infrastructure/db/postgres/helpers/gemini/gemini-client"
 import { SequelizeHelper } from "../../../infrastructure/db/postgres/helpers/sequelize-helper"
 import { SocketIoHelper } from "../../../presentation/helpers/SocketIoHelper"
+import { GetConfigurationRepository } from "../../protocols/configuration/get-configuration-repository"
 import { FindConversationByIdRepository } from "../../protocols/conversation/find-conversation-by-id"
 import { CreateMessageRepository } from "../../protocols/message/create-message-repository"
 import { FindConversationMessagesRepository } from "../../protocols/message/find-conversation-messages-repository"
@@ -22,6 +23,7 @@ export class SendGeminiAnswer implements ISendGeminiAnswer {
     private readonly createOrder: ICreateOrder,
     private readonly canCreateOrder: ICanCreateOrder,
     private readonly updateConversation: IUpdateConversation,
+    private readonly configurationRepository: GetConfigurationRepository,
   ) {}
 
   // To do: usar outbox pattern
@@ -29,6 +31,12 @@ export class SendGeminiAnswer implements ISendGeminiAnswer {
     const transaction = await SequelizeHelper.instance.sequelize.transaction()
 
     try {
+      const configuration = await this.configurationRepository.getConfiguration()
+
+      if (!configuration) {
+        throw new Error("Configuration not found")
+      }
+
       const conversation = await this.findConversationByIdRepository.findConversationById({ id: conversationId }, transaction)
 
       if (!conversation) {
@@ -51,7 +59,9 @@ export class SendGeminiAnswer implements ISendGeminiAnswer {
       // To do: also cache this in Redis for performance
       const contactOrders = await this.getOrdersByContactIdRepository.getOrdersByContactId({ contactId: contact.id })
 
-      const generatedResponse = await new GeminiClient(products.data, contactOrders).generateContent(historyForGemini)
+      const generatedResponse = await new GeminiClient(configuration.config.geminiApiKey, products.data, contactOrders).generateContent(
+        historyForGemini,
+      )
 
       if (!generatedResponse) {
         throw new Error("Failed to generate response from Gemini")
@@ -86,6 +96,11 @@ export class SendGeminiAnswer implements ISendGeminiAnswer {
           conversationId: conversation.id,
           to: conversation.contact.phoneNumber,
           sender: "ai",
+        },
+        {
+          whatsappKey: configuration.config.whatsappKey,
+          whatsappPhoneId: configuration.config.whatsappPhoneId,
+          whatsappAccountId: configuration.config.whatsappAccountId,
         },
         transaction,
       )
