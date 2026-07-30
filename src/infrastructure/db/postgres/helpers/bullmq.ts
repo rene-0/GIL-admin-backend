@@ -67,7 +67,7 @@ class BullMQManager {
     const connection = await this.connect()
 
     if (!this.queues.has(queueName)) {
-      const queueOpts: QueueOptions = { connection }
+      const queueOpts: QueueOptions = { connection: connection as any }
       this.queues.set(queueName, new Queue(queueName, queueOpts))
     }
 
@@ -110,7 +110,6 @@ class BullMQManager {
    * Consome as mensagens da fila (Equivalente ao consume do RabbitMQ)
    */
   async consume<T = any>(queueName: string, handler: Handler<T>, concurrency = 10) {
-    console.log("Consume queue", queueName)
     const connection = await this.connect()
 
     if (this.workers.has(queueName)) {
@@ -118,7 +117,7 @@ class BullMQManager {
     }
 
     const workerOpts: WorkerOptions = {
-      connection,
+      connection: connection as any,
       concurrency, // Equivalente ao prefetch do RabbitMQ
     }
 
