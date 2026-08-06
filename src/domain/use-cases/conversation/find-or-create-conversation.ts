@@ -1,5 +1,7 @@
+import { Transaction } from "sequelize"
+
 export interface IFindOrCreateConversation {
-  findOrCreateConversation(request: IFindOrCreateConversation.Request): Promise<IFindOrCreateConversation.Response | null>
+  findOrCreateConversation(request: IFindOrCreateConversation.Request, transaction?: Transaction): Promise<IFindOrCreateConversation.Response | null>
 }
 
 export namespace IFindOrCreateConversation {

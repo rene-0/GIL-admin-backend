@@ -34,6 +34,7 @@ export namespace GetOrdersRepository {
     id: string
     product: Product
     quantity: number
+    paidPrice: number
     createdAt: string
     updatedAt: string
   }
@@ -51,6 +52,7 @@ export namespace GetOrdersRepository {
     orderProduct: {
       id: string
       quantity: number
+      paidPrice: number
       createdAt: string
       updatedAt: string
       ingredient: OrderIngredient

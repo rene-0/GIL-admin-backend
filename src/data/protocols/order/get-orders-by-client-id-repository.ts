@@ -24,6 +24,7 @@ export namespace GetOrdersByContactIdRepository {
     id: string
     product: Product
     quantity: number
+    paidPrice: number
     createdAt: string
     updatedAt: string
   }
@@ -40,6 +41,7 @@ export namespace GetOrdersByContactIdRepository {
     orderProduct: {
       id: string
       quantity: number
+      paidPrice: number
       createdAt: string
       updatedAt: string
       ingredient: OrderIngredient

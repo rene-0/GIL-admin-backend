@@ -31,6 +31,10 @@ export = {
         type: DataTypes.INTEGER,
         allowNull: false,
       },
+      paidPrice: {
+        type: DataTypes.FLOAT,
+        allowNull: false,
+      },
       createdAt: {
         type: DataTypes.DATE,
         allowNull: false,

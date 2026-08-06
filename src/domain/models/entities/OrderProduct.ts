@@ -1,20 +1,15 @@
-import { Product } from './Product'
+import { Product } from "./Product"
 
 export class OrderProduct {
-  private readonly createdAt: Date
-  private readonly updatedAt: Date
-
   constructor(
     private readonly _id: string,
     private readonly _orderId: string,
     private readonly _product: Product,
     private readonly _quantity: number,
-    createdAt: string,
-    updatedAt: string
-  ) {
-    this.createdAt = new Date(createdAt)
-    this.updatedAt = new Date(updatedAt)
-  }
+    private readonly _paidPrice: number,
+    private readonly _createdAt: string,
+    private readonly _updatedAt: string,
+  ) {}
 
   get id(): string {
     return this._id
@@ -32,22 +27,27 @@ export class OrderProduct {
     return this._quantity
   }
 
-  get getCreatedAt(): Date {
-    return this.createdAt
+  get paidPrice(): number {
+    return this._paidPrice
   }
 
-  get getUpdatedAt(): Date {
-    return this.updatedAt
+  get createdAt(): string {
+    return this._createdAt
+  }
+
+  get updatedAt(): string {
+    return this._updatedAt
   }
 
   toJson() {
     return {
       id: this._id,
-      orderId: this._orderId,
-      product: this._product.toJson(),
-      quantity: this._quantity,
-      createdAt: this.createdAt.toString(),
-      updatedAt: this.updatedAt.toString(),
+      orderId: this.orderId,
+      product: this.product.toJson(),
+      quantity: this.quantity,
+      paidPrice: this._paidPrice,
+      createdAt: this.createdAt,
+      updatedAt: this.updatedAt,
     }
   }
 }

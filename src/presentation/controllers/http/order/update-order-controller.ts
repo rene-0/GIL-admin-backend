@@ -55,9 +55,6 @@ export namespace UpdateOrderController {
   type Body = {
     status?: Order["status"]
     contactId?: Contact["id"]
-    // conversationId?: string
-    // userId?: string
-    // adminId?: string
     products?: Product[]
   }
 
@@ -69,7 +66,6 @@ export namespace UpdateOrderController {
 
   export type Response = {
     id: string
-    // userId: string
     status: string
     createdAt: string
     updatedAt: string

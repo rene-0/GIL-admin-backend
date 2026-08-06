@@ -13,4 +13,4 @@ export const updateOrderSchema = Joi.object({
       }),
     )
     .min(1),
-}).or("status", "contactId", /*"conversationId", "userId", "adminId",*/ "products")
+}).or("status", "contactId", "products")

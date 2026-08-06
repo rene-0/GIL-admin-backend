@@ -70,59 +70,111 @@ export class OrderRepository
       }
 
       if (request.products) {
-        await this.sequelize.query(
-          `
-            DELETE FROM "OrderProductsIngredients"
-            WHERE "orderProductId" IN (
-              SELECT id FROM "OrderProducts" WHERE "orderId" = :orderId
-            )
-          `,
+        const existingOrderProducts = await this.sequelize.query<{ id: string; productId: string }>(
+          `SELECT id, "productId" FROM "OrderProducts" WHERE "orderId" = :orderId ORDER BY "createdAt" ASC, id ASC`,
           {
-            replacements,
-            type: QueryTypes.DELETE,
+            replacements: { ...replacements, orderId },
+            type: QueryTypes.SELECT,
             transaction,
           },
         )
 
-        await this.sequelize.query(`DELETE FROM "OrderProducts" WHERE "orderId" = :orderId`, {
-          replacements,
-          type: QueryTypes.DELETE,
-          transaction,
-        })
+        const incomingProducts = request.products
+        const incomingProductIds = incomingProducts.map((item) => item.id)
+        const hasSameProductSequence =
+          existingOrderProducts.length === incomingProductIds.length &&
+          existingOrderProducts.every((existingOrderProduct, index) => existingOrderProduct.productId === incomingProductIds[index])
 
-        for (const item of request.products) {
-          const [orderProduct] = await this.sequelize.query<{ id: string }>(
-            `
-              INSERT INTO "OrderProducts" ("orderId", "productId", quantity, "createdAt", "updatedAt")
-              VALUES (:orderId, :productId, :quantity, NOW(), NOW())
-              RETURNING id
-            `,
+        if (!hasSameProductSequence) {
+          await this.sequelize.query(
+            `DELETE FROM "OrderProductsIngredients"
+             WHERE "orderProductId" IN (
+               SELECT id FROM "OrderProducts" WHERE "orderId" = :orderId
+             )`,
             {
-              replacements: {
-                orderId,
-                productId: item.id,
-                quantity: item.quantity,
-              },
-              type: QueryTypes.SELECT,
+              replacements: { orderId },
+              type: QueryTypes.DELETE,
               transaction,
             },
           )
 
-          for (const ingredientId of item.ingredients) {
-            await this.sequelize.query(
+          await this.sequelize.query(`DELETE FROM "OrderProducts" WHERE "orderId" = :orderId`, {
+            replacements: { orderId },
+            type: QueryTypes.DELETE,
+            transaction,
+          })
+
+          for (const item of incomingProducts) {
+            const [orderProduct] = await this.sequelize.query<{ id: string }>(
               `
-                INSERT INTO "OrderProductsIngredients" ("orderProductId", "ingredientId", "createdAt", "updatedAt")
-                VALUES (:orderProductId, :ingredientId, NOW(), NOW())
+                INSERT INTO "OrderProducts" ("orderId", "productId", quantity, "paidPrice", "createdAt", "updatedAt")
+                VALUES (:orderId, :productId, :quantity, (SELECT price FROM "Products" WHERE id = :productId), NOW(), NOW())
+                RETURNING id
               `,
               {
                 replacements: {
-                  orderProductId: orderProduct.id,
-                  ingredientId,
+                  orderId,
+                  productId: item.id,
+                  quantity: item.quantity,
                 },
-                type: QueryTypes.INSERT,
+                type: QueryTypes.SELECT,
                 transaction,
               },
             )
+
+            for (const ingredientId of item.ingredients) {
+              await this.sequelize.query(
+                `
+                  INSERT INTO "OrderProductsIngredients" ("orderProductId", "ingredientId", "createdAt", "updatedAt")
+                  VALUES (:orderProductId, :ingredientId, NOW(), NOW())
+                `,
+                {
+                  replacements: {
+                    orderProductId: orderProduct.id,
+                    ingredientId,
+                  },
+                  type: QueryTypes.INSERT,
+                  transaction,
+                },
+              )
+            }
+          }
+        } else {
+          for (let index = 0; index < existingOrderProducts.length; index++) {
+            const existingOrderProduct = existingOrderProducts[index]
+            const incomingProduct = incomingProducts[index]
+
+            await this.sequelize.query(`UPDATE "OrderProducts" SET quantity = :quantity, "updatedAt" = NOW() WHERE id = :orderProductId`, {
+              replacements: {
+                orderProductId: existingOrderProduct.id,
+                quantity: incomingProduct.quantity,
+              },
+              type: QueryTypes.UPDATE,
+              transaction,
+            })
+
+            await this.sequelize.query(`DELETE FROM "OrderProductsIngredients" WHERE "orderProductId" = :orderProductId`, {
+              replacements: { orderProductId: existingOrderProduct.id },
+              type: QueryTypes.DELETE,
+              transaction,
+            })
+
+            for (const ingredientId of incomingProduct.ingredients) {
+              await this.sequelize.query(
+                `
+                  INSERT INTO "OrderProductsIngredients" ("orderProductId", "ingredientId", "createdAt", "updatedAt")
+                  VALUES (:orderProductId, :ingredientId, NOW(), NOW())
+                `,
+                {
+                  replacements: {
+                    orderProductId: existingOrderProduct.id,
+                    ingredientId,
+                  },
+                  type: QueryTypes.INSERT,
+                  transaction,
+                },
+              )
+            }
           }
         }
       }
@@ -153,6 +205,7 @@ export class OrderRepository
           o."updatedAt" as "order.updatedAt",
           op.id as "orderProduct.id",
           op.quantity as "orderProduct.quantity",
+          op."paidPrice" as "orderProduct.paidPrice",
           i.id as "orderProduct.ingredient.id",
           i.name as "orderProduct.ingredient.name",
           i."createdAt" as "orderProduct.ingredient.createdAt",
@@ -243,6 +296,7 @@ export class OrderRepository
           id: row.orderProduct.id,
           product: { ...row.product, ingredients: [] },
           quantity: row.orderProduct.quantity,
+          paidPrice: row.orderProduct.paidPrice,
           createdAt: row.orderProduct.createdAt,
           updatedAt: row.orderProduct.updatedAt,
         })
@@ -273,6 +327,7 @@ export class OrderRepository
           o."updatedAt" as "order.updatedAt",
           op.id as "orderProduct.id",
           op.quantity as "orderProduct.quantity",
+          op."paidPrice" as "orderProduct.paidPrice",
           i.id as "orderProduct.ingredient.id",
           i.name as "orderProduct.ingredient.name",
           i."createdAt" as "orderProduct.ingredient.createdAt",
@@ -347,6 +402,7 @@ export class OrderRepository
           id: order.orderProduct.id,
           product: { ...order.product, ingredients: [] },
           quantity: order.orderProduct.quantity,
+          paidPrice: order.orderProduct.paidPrice,
           createdAt: order.orderProduct.createdAt,
           updatedAt: order.orderProduct.updatedAt,
         })
@@ -387,8 +443,8 @@ export class OrderRepository
       // Insert order items
       for (const item of request.products) {
         const [orderProduct] = await this.sequelize.query<{ id: string }>(
-          `INSERT INTO "OrderProducts" ("orderId", "productId", quantity, "createdAt", "updatedAt")
-           VALUES (:orderId, :productId, :quantity, NOW(), NOW())
+          `INSERT INTO "OrderProducts" ("orderId", "productId", quantity, "paidPrice", "createdAt", "updatedAt")
+           VALUES (:orderId, :productId, :quantity, (SELECT price FROM "Products" WHERE id = :productId), NOW(), NOW())
            RETURNING id`,
           {
             replacements: {
@@ -418,6 +474,8 @@ export class OrderRepository
       }
 
       await transaction.commit()
+
+      console.log("created order", order.id)
 
       return {
         id: order.id,
@@ -472,6 +530,7 @@ export class OrderRepository
           o."updatedAt" as "order.updatedAt",
           op.id as "orderProduct.id",
           op.quantity as "orderProduct.quantity",
+          op."paidPrice" as "orderProduct.paidPrice",
           i.id as "orderProduct.ingredient.id",
           i.name as "orderProduct.ingredient.name",
           i."createdAt" as "orderProduct.ingredient.createdAt",
@@ -541,6 +600,7 @@ export class OrderRepository
           id: row.orderProduct.id,
           product: { ...row.product, ingredients: [] },
           quantity: row.orderProduct.quantity,
+          paidPrice: row.orderProduct.paidPrice,
           createdAt: row.orderProduct.createdAt,
           updatedAt: row.orderProduct.updatedAt,
         })
@@ -567,6 +627,7 @@ export class OrderRepository
           o."updatedAt" as "order.updatedAt",
           op.id as "orderProduct.id",
           op.quantity as "orderProduct.quantity",
+          op."paidPrice" as "orderProduct.paidPrice",
           i.id as "orderProduct.ingredient.id",
           i.name as "orderProduct.ingredient.name",
           i."createdAt" as "orderProduct.ingredient.createdAt",
@@ -637,6 +698,7 @@ export class OrderRepository
           id: row.orderProduct.id,
           product: { ...row.product, ingredients: [] },
           quantity: row.orderProduct.quantity,
+          paidPrice: row.orderProduct.paidPrice,
           createdAt: row.orderProduct.createdAt,
           updatedAt: row.orderProduct.updatedAt,
         })

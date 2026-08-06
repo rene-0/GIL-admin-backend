@@ -43,6 +43,7 @@ export namespace GetOrderController {
     orderId: string
     product: Product
     quantity: number
+    paidPrice: number
     createdAt: string
     updatedAt: string
   }

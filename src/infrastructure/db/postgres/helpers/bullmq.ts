@@ -150,10 +150,9 @@ class BullMQManager {
     console.log("Removing job if exists", queueName, jobId)
     const queue = await this.getOrCreateQueue(queueName)
     const existingJob = await queue.getJob(jobId)
-    console.log("existingJob", existingJob)
     if (existingJob) {
       await existingJob.remove()
-      console.log("removed job", jobId)
+      console.log("Removed job: ", jobId)
     }
   }
 }

@@ -1,5 +1,10 @@
+import { Transaction } from "sequelize"
+
 export interface FindWebhookEventByIdRepository {
-  findWebhookEventById(request: FindWebhookEventByIdRepository.Request): Promise<FindWebhookEventByIdRepository.Response | null>
+  findWebhookEventById(
+    request: FindWebhookEventByIdRepository.Request,
+    transaction: Transaction,
+  ): Promise<FindWebhookEventByIdRepository.Response | null>
 }
 
 export namespace FindWebhookEventByIdRepository {

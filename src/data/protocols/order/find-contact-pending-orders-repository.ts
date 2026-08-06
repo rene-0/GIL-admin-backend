@@ -26,6 +26,7 @@ export namespace FindContactPendingOrdersRepository {
     id: string
     product: Product
     quantity: number
+    paidPrice: number
     createdAt: string
     updatedAt: string
   }
@@ -42,6 +43,7 @@ export namespace FindContactPendingOrdersRepository {
     orderProduct: {
       id: string
       quantity: number
+      paidPrice: number
       createdAt: string
       updatedAt: string
       ingredient: OrderIngredient

@@ -1,4 +1,4 @@
-import { QueryTypes } from "sequelize"
+import { QueryTypes, Transaction } from "sequelize"
 import { CreateWebhookEventRepository } from "../../../../data/protocols/whatsapp/create-webhook-event"
 import { FindWebhookEventByIdRepository } from "../../../../data/protocols/whatsapp/find-webhook-event-by-id"
 import { SequelizeHelper } from "../helpers/sequelize-helper"
@@ -48,7 +48,10 @@ export class WebhookEventsRepository implements CreateWebhookEventRepository, Fi
     )
   }
 
-  async findWebhookEventById({ id }: FindWebhookEventByIdRepository.Request): Promise<FindWebhookEventByIdRepository.Response | null> {
+  async findWebhookEventById(
+    { id }: FindWebhookEventByIdRepository.Request,
+    transaction: Transaction,
+  ): Promise<FindWebhookEventByIdRepository.Response | null> {
     return await this.sequelize.query<FindWebhookEventByIdRepository.Response>(
       `
         select
@@ -68,6 +71,7 @@ export class WebhookEventsRepository implements CreateWebhookEventRepository, Fi
         replacements: { id },
         type: QueryTypes.SELECT,
         plain: true,
+        transaction,
       },
     )
   }

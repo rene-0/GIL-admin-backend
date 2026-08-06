@@ -22,14 +22,12 @@ export class WhatsappMessageHandler implements IWhatsappMessageHandler {
     const transaction = await SequelizeHelper.instance.sequelize.transaction()
     try {
       if (!request) {
-        transaction.rollback()
         throw new Error("No message payload provided in the request")
       }
 
-      const webhookEvent = await this.findWebHookEvent.findWebhookEventById({ id: request.eventId })
+      const webhookEvent = await this.findWebHookEvent.findWebhookEventById({ id: request.eventId }, transaction)
 
       if (!webhookEvent) {
-        transaction.rollback()
         throw new Error(`Webhook event with ID ${request.eventId} not found`)
       }
 
@@ -59,7 +57,7 @@ export class WhatsappMessageHandler implements IWhatsappMessageHandler {
         throw new Error("Failed to find or create contact for incoming message")
       }
 
-      const conversation = await this.findOrCreateConversation.findOrCreateConversation({ contactId: contact.id, mode: "ai" })
+      const conversation = await this.findOrCreateConversation.findOrCreateConversation({ contactId: contact.id, mode: "ai" }, transaction)
 
       if (!conversation) {
         throw new Error("Failed to find or create conversation for contact")

@@ -14,8 +14,6 @@ export class GetOrders implements IGetOrders {
   async getOrders({ offset, limit }: IGetOrders.Request): Promise<IGetOrders.Response> {
     const orders = await this.orderRepository.getOrders({ offset, limit })
 
-    // console.log(JSON.stringify(orders, null, 2))
-
     return {
       data: orders.data.map(
         (order) =>
@@ -38,6 +36,7 @@ export class GetOrders implements IGetOrders {
                     orderProduct.product.updatedAt,
                   ),
                   orderProduct.quantity,
+                  orderProduct.paidPrice,
                   orderProduct.createdAt,
                   orderProduct.updatedAt,
                 ),

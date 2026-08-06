@@ -1,3 +1,4 @@
+import { Transaction } from "sequelize"
 import { Contact } from "../../../domain/models/entities/Contact"
 import { Conversation } from "../../../domain/models/entities/Conversation"
 import { Message } from "../../../domain/models/entities/Message"
@@ -9,23 +10,24 @@ import { FindConversationByContactIdRepository } from "../../protocols/conversat
 export class FindOrCreateConversation implements IFindOrCreateConversation {
   constructor(private readonly conversationRepository: FindConversationByContactIdRepository & CreateConversationRepository) {}
 
-  async findOrCreateConversation({
-    contactId,
-    mode,
-    adminId = null,
-    status = "open",
-  }: IFindOrCreateConversation.Request): Promise<IFindOrCreateConversation.Response> {
-    let conversation = await this.conversationRepository.findConversationByContactId({ contactId })
+  async findOrCreateConversation(
+    { contactId, mode, adminId = null, status = "open" }: IFindOrCreateConversation.Request,
+    transaction?: Transaction,
+  ): Promise<IFindOrCreateConversation.Response> {
+    let conversation = await this.conversationRepository.findConversationByContactId({ contactId }, transaction)
     if (conversation && conversation.status === "open") {
       return this.databaseConversationToDomain(conversation)
     } else {
-      await this.conversationRepository.createConversation({
-        contactId,
-        adminId,
-        mode,
-        status,
-      })
-      conversation = await this.conversationRepository.findConversationByContactId({ contactId })
+      await this.conversationRepository.createConversation(
+        {
+          contactId,
+          adminId,
+          mode,
+          status,
+        },
+        transaction,
+      )
+      conversation = await this.conversationRepository.findConversationByContactId({ contactId }, transaction)
       if (!conversation) {
         throw new Error("Failed to create conversation")
       }

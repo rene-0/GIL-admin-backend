@@ -49,6 +49,7 @@ export class CreateOrder implements ICreateOrder {
               orderProduct.product.updatedAt,
             ),
             orderProduct.quantity,
+            orderProduct.paidPrice,
             orderProduct.createdAt,
             orderProduct.updatedAt,
           ),
