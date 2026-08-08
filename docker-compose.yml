@@ -1,10 +1,25 @@
 services:
+  seed:
+    build:
+      context: .
+      dockerfile: Dockerfile.prod
+    command: npm run seed
+    restart: "no"
+    env_file:
+      - .env
+    profiles:
+      - migrate
+    depends_on:
+      - postgres
+
   migrate:
     build:
       context: .
       dockerfile: Dockerfile.prod
     command: npm run migrate
     restart: "no"
+    env_file:
+      - .env
     profiles:
       - migrate
     depends_on:
