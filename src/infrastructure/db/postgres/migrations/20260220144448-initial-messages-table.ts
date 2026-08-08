@@ -9,7 +9,7 @@ export = {
         allowNull: false,
       },
       content: {
-        type: DataTypes.STRING,
+        type: DataTypes.TEXT,
         allowNull: false,
       },
       type: {
@@ -18,7 +18,7 @@ export = {
       },
       from: {
         type: DataTypes.STRING,
-        allowNull: true,
+        allowNull: false,
       },
       contactId: {
         type: DataTypes.BIGINT,
@@ -37,6 +37,23 @@ export = {
           model: "Admins", // nome da tabela, não o nome do modelo
           key: "id",
         },
+      },
+      conversationId: {
+        type: DataTypes.BIGINT,
+        allowNull: false,
+        references: {
+          model: "Conversations",
+          key: "id",
+        },
+      },
+      sender: {
+        type: DataTypes.ENUM("agent", "customer", "ai"),
+        allowNull: false,
+      },
+      sentAt: {
+        type: DataTypes.BIGINT,
+        allowNull: false,
+        defaultValue: Sequelize.literal("EXTRACT(EPOCH FROM NOW())::bigint"),
       },
       createdAt: {
         type: DataTypes.DATE,

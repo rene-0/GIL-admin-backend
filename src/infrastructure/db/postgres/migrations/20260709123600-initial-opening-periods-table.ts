@@ -2,23 +2,24 @@ import { DataTypes, QueryInterface, Sequelize } from "sequelize"
 
 export = {
   up: async (queryInterface: QueryInterface) => {
-    await queryInterface.createTable("Admins", {
+    await queryInterface.createTable("OpeningPeriods", {
       id: {
-        type: DataTypes.BIGINT,
-        autoIncrement: true,
+        type: DataTypes.INTEGER,
         primaryKey: true,
+        autoIncrement: true,
         allowNull: false,
       },
-      name: {
-        type: DataTypes.STRING,
+      openingHourId: {
+        type: DataTypes.INTEGER,
+        allowNull: false,
+        references: { model: "OpeningHours", key: "id" },
+      },
+      start: {
+        type: DataTypes.TIME,
         allowNull: false,
       },
-      email: {
-        type: DataTypes.STRING,
-        allowNull: false,
-      },
-      password: {
-        type: DataTypes.STRING,
+      end: {
+        type: DataTypes.TIME,
         allowNull: false,
       },
       createdAt: {
@@ -35,6 +36,6 @@ export = {
   },
 
   down: async (queryInterface: QueryInterface) => {
-    await queryInterface.dropTable("Admins")
+    await queryInterface.dropTable("OpeningPeriods")
   },
 }

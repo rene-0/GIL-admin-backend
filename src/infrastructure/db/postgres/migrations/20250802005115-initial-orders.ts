@@ -16,9 +16,36 @@ export = {
       userId: {
         type: DataTypes.BIGINT,
         autoIncrement: false,
-        allowNull: false,
+        allowNull: true,
         references: {
           model: "Users", // nome da tabela, não o nome do modelo
+          key: "id",
+        },
+      },
+      adminId: {
+        type: DataTypes.BIGINT,
+        autoIncrement: false,
+        allowNull: true,
+        references: {
+          model: "Admins",
+          key: "id",
+        },
+      },
+      conversationId: {
+        type: DataTypes.BIGINT,
+        autoIncrement: false,
+        allowNull: true,
+        references: {
+          model: "Conversations",
+          key: "id",
+        },
+      },
+      contactId: {
+        type: DataTypes.BIGINT,
+        autoIncrement: false,
+        allowNull: true,
+        references: {
+          model: "Contacts",
           key: "id",
         },
       },

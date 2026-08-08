@@ -17,6 +17,11 @@ export = {
         type: DataTypes.STRING,
         allowNull: false,
       },
+      lastMessageAt: {
+        type: DataTypes.BIGINT,
+        allowNull: true,
+        defaultValue: null,
+      },
       createdAt: {
         type: DataTypes.DATE,
         allowNull: false,
