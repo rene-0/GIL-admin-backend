@@ -20,7 +20,7 @@ export class CanLogin implements ICanLogin {
       return { error: true, message: "Conta bloqueada" }
     }
 
-    const isValid = await argon2.verify(admin.password, PEPPER + password)
+    const isValid = await argon2.verify(admin.password, password, { secret: Buffer.from(PEPPER) })
 
     if (!isValid) {
       const failedAttempts = (admin.failedAttempts ?? 0) + 1
