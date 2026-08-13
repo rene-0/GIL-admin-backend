@@ -1,4 +1,4 @@
-import { DeduplicationOptions, Job, Queue, QueueOptions, Worker, WorkerOptions } from "bullmq"
+import { Job, Queue, QueueOptions, Worker, WorkerOptions } from "bullmq"
 import IORedis, { Redis } from "ioredis"
 type Handler<T = any> = (data: T) => Promise<void>
 
@@ -85,34 +85,21 @@ class BullMQManager {
     options?: {
       delay?: number
       jobId?: string
-      deduplication?: DeduplicationOptions | undefined
     },
   ) {
     console.log("Puiblish queue", queueName, jobName, data, options)
     const queue = await this.getOrCreateQueue(queueName)
 
-    // Se um jobId for passado e ele já existir na fila com delay, nós o removemos antes
-    // Isso é essencial para o efeito de "Reset" do Debounce
-    // if (options?.jobId && options?.delay) {
-    //   console.log("options?.jobId && options?.delay", options?.jobId && options?.delay)
-    //   const existingJob = await queue.getJob(options.jobId)
-    //   if (existingJob) {
-    //     console.log("existingJob", existingJob)
-    //     await existingJob.remove()
-    //   }
-    // }
-
     await queue.add(jobName, data, {
       jobId: options?.jobId,
       delay: options?.delay,
-      deduplication: options?.deduplication,
-      attempts: 3, // Equivalente ao retry automático
+      attempts: 3,
       backoff: {
         type: "exponential",
         delay: 1000,
       },
-      removeOnComplete: true, // Limpa o Redis após finalizar com sucesso
-      removeOnFail: false, // Mantém no Redis se falhar para você analisar
+      removeOnComplete: true,
+      removeOnFail: false,
     })
   }
 
