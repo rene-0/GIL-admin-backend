@@ -71,13 +71,16 @@ export class SendGeminiAnswer implements ISendGeminiAnswer {
         .filter((part) => part.text)
         .map((part) => part.text?.trim())
         .filter(Boolean)
-      const finalTextResponse = textResponses.join("\n")
+      let finalTextResponse = textResponses.join("\n")
 
       const functionCalls = generatedResponse.map((part) => part?.functionCall).filter(Boolean)
       const functionNames = functionCalls.map((call) => call?.name).filter(Boolean)
 
       if (functionNames.includes("createOrder")) {
         await this.callCreateOrderFunction(conversation, generatedResponse)
+        if (!finalTextResponse) {
+          finalTextResponse = "Seu pedido já foi registrado e está sendo preparado na cozinha."
+        }
       }
 
       if (functionNames.includes("requestHumanIntervention")) {
