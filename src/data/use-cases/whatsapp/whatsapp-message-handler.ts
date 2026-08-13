@@ -109,20 +109,14 @@ export class WhatsappMessageHandler implements IWhatsappMessageHandler {
       }
 
       if (conversation.mode === "ai") {
-        // Remove o job anterior caso exista para evitar múltiplas respostas do Gemini
-        // Junto com delay cria efeito de debounce, garantindo que o Gemini só responda depois que o cliente parar de enviar mensagens por 3 segundos
-        bullMQManager.removeJobIfExists("send-gemini-answer", `gemini-answer-${conversation.id}`)
-        // Idealmente usar outbox pattern para evitar inconsistências, mas para simplificar estamos publicando o job diretamente
-        bullMQManager.publish(
+        await bullMQManager.debounce(
           "send-gemini-answer",
           "process-conversation",
+          `gemini-answer-${conversation.id}`,
           {
             conversationId: conversation.id,
           },
-          {
-            delay: 3000,
-            jobId: `gemini-answer-${conversation.id}`,
-          },
+          3000,
         )
       }
 
