@@ -1,4 +1,5 @@
 import { Transaction } from "sequelize"
+import { Message } from "../../../domain/models/entities/Message"
 
 export interface SendMessageRepository {
   sendMessage(
@@ -15,7 +16,7 @@ export namespace SendMessageRepository {
     contactId: string
     conversationId: string
     to: string
-    sender: "agent" | "customer" | "ai"
+    sender: Message["sender"]
   }
 
   export type WhatsappCredentials = {
@@ -32,7 +33,7 @@ export namespace SendMessageRepository {
     from: string
     contactId: string
     conversationId: string
-    sender: "agent" | "customer" | "ai"
+    sender: Message["sender"]
     sentAt: string
     createdAt: string
     updatedAt: string

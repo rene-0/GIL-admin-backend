@@ -1,4 +1,5 @@
 import { Request } from "express"
+import { Message } from "../../../../domain/models/entities/Message"
 import { ICanSendMessage } from "../../../../domain/use-cases/can/can-send-message"
 import { ISendMessage } from "../../../../domain/use-cases/message/send-message"
 import { badRequest, ok, serverError } from "../../../helpers/http-helper"
@@ -63,7 +64,7 @@ export namespace SendMessageController {
     content: string
     type: string
     from: string
-    sender: "agent" | "customer" | "ai"
+    sender: Message["sender"]
     adminId: string | null
     contactId: string
     createdAt: string

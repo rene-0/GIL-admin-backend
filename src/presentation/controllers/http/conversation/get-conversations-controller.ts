@@ -1,4 +1,5 @@
 import { Request } from "express"
+import { Message } from "../../../../domain/models/entities/Message"
 import { IGetConversations } from "../../../../domain/use-cases/conversation/get-conversations"
 import { badRequest, ok, serverError } from "../../../helpers/http-helper"
 import { HttpResponse } from "../../../protocols/http/http"
@@ -60,7 +61,7 @@ export namespace GetConversationsController {
       contactId: string
       adminId: string | null
       conversationId: string
-      sender: "agent" | "customer" | "ai"
+      sender: Message["sender"]
       createdAt: string
       updatedAt: string
     }
