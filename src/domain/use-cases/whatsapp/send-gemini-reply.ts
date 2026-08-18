@@ -1,10 +1,10 @@
 import { Message as MessageModel } from "../../models/entities/Message"
 
-export interface ISendGeminiAnswer {
-  sendGeminiAnswer: (request: ISendGeminiAnswer.Request) => Promise<ISendGeminiAnswer.Response>
+export interface ISendGeminiReply {
+  sendGeminiReply: (request: ISendGeminiReply.Request) => Promise<ISendGeminiReply.Response>
 }
 
-export namespace ISendGeminiAnswer {
+export namespace ISendGeminiReply {
   export type Request = {
     conversationId: string
   }

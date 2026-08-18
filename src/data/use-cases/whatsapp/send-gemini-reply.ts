@@ -2,7 +2,7 @@ import { Message } from "../../../domain/models/entities/Message"
 import { ICanCreateOrder } from "../../../domain/use-cases/can/can-create-order"
 import { IUpdateConversation } from "../../../domain/use-cases/conversation/update-conversation"
 import { ICreateOrder } from "../../../domain/use-cases/order/create-order"
-import { ISendGeminiAnswer } from "../../../domain/use-cases/whatsapp/send-gemini-answer"
+import { ISendGeminiReply } from "../../../domain/use-cases/whatsapp/send-gemini-reply"
 import { Content, GeminiClient, Part } from "../../../infrastructure/db/postgres/helpers/gemini/gemini-client"
 import { SequelizeHelper } from "../../../infrastructure/db/postgres/helpers/sequelize-helper"
 import { SocketIoHelper } from "../../../presentation/helpers/SocketIoHelper"
@@ -14,7 +14,7 @@ import { SendMessageRepository } from "../../protocols/message/send-message-repo
 import { GetOrdersByContactIdRepository } from "../../protocols/order/get-orders-by-client-id-repository"
 import { GetProductsRepository } from "../../protocols/product/get-products-repository"
 
-export class SendGeminiAnswer implements ISendGeminiAnswer {
+export class SendGeminiReply implements ISendGeminiReply {
   constructor(
     private readonly messageRepository: CreateMessageRepository & FindConversationMessagesRepository & SendMessageRepository,
     private readonly findConversationByIdRepository: FindConversationByIdRepository,
@@ -27,7 +27,7 @@ export class SendGeminiAnswer implements ISendGeminiAnswer {
   ) {}
 
   // To do: usar outbox pattern
-  async sendGeminiAnswer({ conversationId }: ISendGeminiAnswer.Request): Promise<ISendGeminiAnswer.Response> {
+  async sendGeminiReply({ conversationId }: ISendGeminiReply.Request): Promise<ISendGeminiReply.Response> {
     const transaction = await SequelizeHelper.instance.sequelize.transaction()
 
     try {
@@ -130,7 +130,7 @@ export class SendGeminiAnswer implements ISendGeminiAnswer {
       await transaction.commit()
     } catch (error) {
       await transaction.rollback()
-      console.log("Error sending gemini answer:", error)
+      console.log("Error sending gemini reply:", error)
       throw error
     }
   }

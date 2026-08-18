@@ -4,7 +4,7 @@ export class Message {
     private readonly _content: string,
     private readonly _type: string,
     private readonly _from: string,
-    private readonly _sender: "agent" | "customer" | "ai",
+    private readonly _sender: "agent" | "customer" | "ai" | "automatic-schedule-reply" | "automatic-message-type-reply",
     private readonly _adminId: string | null,
     private readonly _contactId: string,
     private readonly _conversationId: string,

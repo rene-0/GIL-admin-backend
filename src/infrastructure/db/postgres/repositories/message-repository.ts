@@ -1,4 +1,5 @@
 import { QueryTypes, Transaction } from "sequelize"
+import { ConversationHasAIMessageRepository } from "../../../../data/protocols/message/conversation-has-ai-message"
 import { CreateMessageRepository } from "../../../../data/protocols/message/create-message-repository"
 import { FindContactMessagesRepository } from "../../../../data/protocols/message/find-contact-messages-repository"
 import { FindConversationMessagesRepository } from "../../../../data/protocols/message/find-conversation-messages-repository"
@@ -7,9 +8,22 @@ import { SequelizeHelper } from "../helpers/sequelize-helper"
 import { WhatsappClient } from "../helpers/whatsapp-client"
 
 export class MessageRepository
-  implements SendMessageRepository, CreateMessageRepository, FindContactMessagesRepository, FindConversationMessagesRepository
+  implements
+    SendMessageRepository,
+    CreateMessageRepository,
+    FindContactMessagesRepository,
+    FindConversationMessagesRepository,
+    ConversationHasAIMessageRepository
 {
   constructor(private readonly sequelize = SequelizeHelper.instance.sequelize) {}
+  async conversationHasAIMessage(request: ConversationHasAIMessageRepository.Request): Promise<ConversationHasAIMessageRepository.Response> {
+    const iaMessages = await this.sequelize.query(`select 1 as "1" from "Messages" where "conversationId" = :conversationId and sender = 'ai'`, {
+      replacements: { conversationId: request.conversationId },
+      type: QueryTypes.SELECT,
+    })
+
+    return iaMessages.length > 0
+  }
   async findContactMessages(request: FindContactMessagesRepository.Request): Promise<FindContactMessagesRepository.Response> {
     const offset = request.offset && request.offset >= 0 ? request.offset : 0
     const limit = request.limit && request.limit > 0 ? request.limit : 20

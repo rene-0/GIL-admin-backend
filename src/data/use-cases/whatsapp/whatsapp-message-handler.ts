@@ -110,7 +110,7 @@ export class WhatsappMessageHandler implements IWhatsappMessageHandler {
 
       if (conversation.mode === "ai") {
         await bullMQManager.debounce(
-          "send-gemini-answer",
+          "automatic-reply",
           "process-conversation",
           `gemini-answer-${conversation.id}`,
           {
