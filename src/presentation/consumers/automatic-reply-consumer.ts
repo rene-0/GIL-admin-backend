@@ -6,7 +6,7 @@ export class AutomaticReplyConsumer implements ConsumerController {
   constructor(private readonly automaticReply: IAutomaticReplyRouter) {}
   async handle(): Promise<void> {
     try {
-      await bullMQManager.consume("automatic-reply", async (msg) => {
+      await bullMQManager.consume("automatic-conversation-reply", async (msg) => {
         await this.automaticReply.automaticReplyRouter({ conversationId: msg.conversationId })
       })
     } catch (error) {
