@@ -39,10 +39,18 @@ export class SendScheduleReply implements ISendScheduleReply {
       return false
     }
 
-    const currentDate = new Date()
+    const now = new Date()
 
-    const currentDateString = currentDate.toISOString().split("T")[0]
-    const currentTimeString = currentDate.toISOString().split("T")[1].split(".")[0]
+    const formatter = new Intl.DateTimeFormat("pt-BR", {
+      timeZone: "America/Sao_Paulo",
+      dateStyle: "short",
+      timeStyle: "medium",
+    })
+
+    const currentDate = formatter.format(now)
+
+    const currentDateString = currentDate.split(", ")[0].replaceAll("/", "-")
+    const currentTimeString = currentDate.split(", ")[1]
 
     const currentDateTimeOpeningHourExceptions = await this.openingHourExceptionRepository.findOpeningHourExceptionsByDate({
       date: currentDateString,
@@ -97,7 +105,7 @@ export class SendScheduleReply implements ISendScheduleReply {
     }
 
     // Convert JavaScript getDay (0-6, Sunday-Saturday) to system format (1-7, Monday-Sunday)
-    const currentDayOfWeek = currentDate.getDay() === 0 ? 7 : currentDate.getDay()
+    const currentDayOfWeek = now.getDay() === 0 ? 7 : now.getDay()
 
     const isOpen = openingHours.some((oh) => {
       if (oh.id !== currentDayOfWeek) {
@@ -106,7 +114,9 @@ export class SendScheduleReply implements ISendScheduleReply {
       if (!oh.enabled) {
         return false
       }
-      return oh.openingPeriods.some((period) => currentTimeString >= period.start && currentTimeString <= period.end)
+      return oh.openingPeriods.some((period) => {
+        return currentTimeString >= period.start && currentTimeString <= period.end
+      })
     })
 
     const openException = currentDateTimeOpeningHourExceptions.find((exception) => exception.type === "open")
