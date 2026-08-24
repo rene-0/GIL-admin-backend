@@ -3,6 +3,7 @@ import { ConversationHasAIMessageRepository } from "../../../../data/protocols/m
 import { CreateMessageRepository } from "../../../../data/protocols/message/create-message-repository"
 import { FindContactMessagesRepository } from "../../../../data/protocols/message/find-contact-messages-repository"
 import { FindConversationMessagesRepository } from "../../../../data/protocols/message/find-conversation-messages-repository"
+import { GetConversationTextMessagesRepository } from "../../../../data/protocols/message/get-conversation-text-messages-repository"
 import { SendMessageRepository } from "../../../../data/protocols/message/send-message-repository"
 import { SequelizeHelper } from "../helpers/sequelize-helper"
 import { WhatsappClient } from "../helpers/whatsapp-client"
@@ -13,9 +14,40 @@ export class MessageRepository
     CreateMessageRepository,
     FindContactMessagesRepository,
     FindConversationMessagesRepository,
-    ConversationHasAIMessageRepository
+    ConversationHasAIMessageRepository,
+    GetConversationTextMessagesRepository
 {
   constructor(private readonly sequelize = SequelizeHelper.instance.sequelize) {}
+
+  async getConversationTextMessages(
+    request: GetConversationTextMessagesRepository.Request,
+    transaction?: Transaction,
+  ): Promise<GetConversationTextMessagesRepository.Response> {
+    const sql = `select
+      id,
+      content,
+      type,
+      "from",
+      "contactId",
+      "adminId",
+      "conversationId",
+      sender,
+      "sentAt",
+      "createdAt",
+      "updatedAt"
+    from "Messages"
+    where "conversationId" = :conversationId
+    ORDER BY "sentAt" DESC, "id" DESC`
+
+    return await this.sequelize.query<FindConversationMessagesRepository.Response[0]>(sql, {
+      replacements: {
+        conversationId: request.conversationId,
+      },
+      type: QueryTypes.SELECT,
+      transaction,
+    })
+  }
+
   async conversationHasAIMessage(request: ConversationHasAIMessageRepository.Request): Promise<ConversationHasAIMessageRepository.Response> {
     const iaMessages = await this.sequelize.query(`select 1 as "1" from "Messages" where "conversationId" = :conversationId and sender = 'ai'`, {
       replacements: { conversationId: request.conversationId },
