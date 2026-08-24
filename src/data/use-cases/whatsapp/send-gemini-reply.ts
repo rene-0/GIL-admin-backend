@@ -9,14 +9,14 @@ import { SocketIoHelper } from "../../../presentation/helpers/SocketIoHelper"
 import { GetConfigurationRepository } from "../../protocols/configuration/get-configuration-repository"
 import { FindConversationByIdRepository } from "../../protocols/conversation/find-conversation-by-id"
 import { CreateMessageRepository } from "../../protocols/message/create-message-repository"
-import { FindConversationMessagesRepository } from "../../protocols/message/find-conversation-messages-repository"
+import { GetConversationTextMessagesRepository } from "../../protocols/message/get-conversation-text-messages-repository"
 import { SendMessageRepository } from "../../protocols/message/send-message-repository"
 import { GetOrdersByContactIdRepository } from "../../protocols/order/get-orders-by-client-id-repository"
 import { GetProductsRepository } from "../../protocols/product/get-products-repository"
 
 export class SendGeminiReply implements ISendGeminiReply {
   constructor(
-    private readonly messageRepository: CreateMessageRepository & FindConversationMessagesRepository & SendMessageRepository,
+    private readonly messageRepository: CreateMessageRepository & GetConversationTextMessagesRepository & SendMessageRepository,
     private readonly findConversationByIdRepository: FindConversationByIdRepository,
     private readonly getProductsRepository: GetProductsRepository,
     private readonly getOrdersByContactIdRepository: GetOrdersByContactIdRepository,
@@ -46,7 +46,7 @@ export class SendGeminiReply implements ISendGeminiReply {
       const contact = conversation.contact
 
       // To do: Maybe cache this in Redis for performance
-      const reversedHistory = await this.messageRepository.findConversationMessages({ conversationId }, transaction)
+      const reversedHistory = await this.messageRepository.getConversationTextMessages({ conversationId }, transaction)
       const conversationHistory = reversedHistory.reverse()
       const historyForGemini: Content[] = conversationHistory.map(({ sender, content }) => ({
         role: sender === "customer" ? "user" : "model",
