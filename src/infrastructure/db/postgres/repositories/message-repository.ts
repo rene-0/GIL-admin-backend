@@ -36,7 +36,7 @@ export class MessageRepository
       "createdAt",
       "updatedAt"
     from "Messages"
-    where "conversationId" = :conversationId
+    where "conversationId" = :conversationId and type = 'text'
     ORDER BY "sentAt" DESC, "id" DESC`
 
     return await this.sequelize.query<FindConversationMessagesRepository.Response[0]>(sql, {
