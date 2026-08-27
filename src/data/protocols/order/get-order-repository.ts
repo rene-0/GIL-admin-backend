@@ -19,6 +19,8 @@ export namespace GetOrderRepository {
     orderProducts: OrderProduct[]
     createdAt: string
     updatedAt: string
+    paymentType: "card" | "money"
+    address: string | null
   } | null
 
   export type OrderProduct = {
@@ -36,6 +38,8 @@ export namespace GetOrderRepository {
       status: Order["status"]
       createdAt: string
       updatedAt: string
+      paymentType: "card" | "money"
+      address: string | null
     }
     user?: OrderUser
     admin?: OrderAdmin

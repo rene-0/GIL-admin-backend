@@ -179,8 +179,17 @@ export class GeminiClient {
                   required: ["id", "quantity", "ingredients"],
                 },
               },
+              paymentType: {
+                type: "string",
+                description: "Forma de pagamento escolhida pelo cliente (ex: dinheiro, cartão).",
+                enum: ["money", "card"], // Opcional: limita as opções válidas
+              },
+              address: {
+                type: "string",
+                description: "Endereço completo de entrega. Omitir caso a opção seja retirada no local.",
+              },
             },
-            required: ["products"],
+            required: ["products", "paymentType"],
           },
         },
         {

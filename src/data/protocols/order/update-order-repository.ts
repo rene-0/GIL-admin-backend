@@ -16,6 +16,8 @@ export namespace UpdateOrderRepository {
     status?: Order["status"]
     contactId?: string
     products?: Product[]
+    paymentType?: string
+    address?: string | null
   }
 
   export type Response = string

@@ -16,6 +16,8 @@ export namespace IUpdateOrder {
     status?: Order["status"]
     contactId?: string
     products?: Product[]
+    paymentType?: string
+    address?: string | null
   }
 
   export type Response = Order | null

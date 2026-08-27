@@ -35,6 +35,16 @@ export class OrderRepository
         replacements.contactId = request.contactId
       }
 
+      if (request.paymentType !== undefined) {
+        setParts.push('"paymentType" = :paymentType')
+        replacements.paymentType = request.paymentType
+      }
+
+      if (request.address !== undefined) {
+        setParts.push('"address" = :address')
+        replacements.address = request.address
+      }
+
       let orderId: string
       if (setParts.length > 0) {
         const [order] = await this.sequelize.query<{ id: string }>(
@@ -203,6 +213,8 @@ export class OrderRepository
           o.status as "order.status",
           o."createdAt" as "order.createdAt",
           o."updatedAt" as "order.updatedAt",
+          o."paymentType" as "order.paymentType",
+          o."address" as "order.address",
           op.id as "orderProduct.id",
           op.quantity as "orderProduct.quantity",
           op."paidPrice" as "orderProduct.paidPrice",
@@ -287,6 +299,8 @@ export class OrderRepository
           orderProducts: orderProductsMap,
           createdAt: row.order.createdAt,
           updatedAt: row.order.updatedAt,
+          paymentType: row.order.paymentType,
+          address: row.order.address,
         })
       }
       const order = orderMap.get(orderId)!
@@ -325,6 +339,8 @@ export class OrderRepository
           o.status as "order.status",
           o."createdAt" as "order.createdAt",
           o."updatedAt" as "order.updatedAt",
+          o."paymentType" as "order.paymentType",
+          o."address" as "order.address",
           op.id as "orderProduct.id",
           op.quantity as "orderProduct.quantity",
           op."paidPrice" as "orderProduct.paidPrice",
@@ -393,6 +409,8 @@ export class OrderRepository
       orderProducts: [],
       createdAt: order.order.createdAt,
       updatedAt: order.order.updatedAt,
+      paymentType: order.order.paymentType,
+      address: order.order.address,
     }
 
     for (const order of orders) {
@@ -424,8 +442,8 @@ export class OrderRepository
     try {
       // Insert order
       const [order] = await this.sequelize.query<{ id: string }>(
-        `INSERT INTO "Orders" (status, "userId", "adminId", "conversationId", "contactId", "createdAt", "updatedAt")
-         VALUES (:status, :userId, :adminId, :conversationId, :contactId, NOW(), NOW())
+        `INSERT INTO "Orders" (status, "userId", "adminId", "conversationId", "contactId", "paymentType", "address", "createdAt", "updatedAt")
+         VALUES (:status, :userId, :adminId, :conversationId, :contactId, :paymentType, :address, NOW(), NOW())
          RETURNING id`,
         {
           replacements: {
@@ -434,6 +452,8 @@ export class OrderRepository
             ...(request?.conversationId ? { conversationId: request?.conversationId } : { conversationId: null }),
             ...(request?.contactId ? { contactId: request?.contactId } : { contactId: null }),
             status: request.status,
+            paymentType: request.paymentType,
+            address: request.address,
           },
           type: QueryTypes.SELECT,
           transaction,

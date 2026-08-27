@@ -12,4 +12,6 @@ export const createOrderSchema = Joi.object({
     .min(1)
     .required(),
   contactId: Joi.string().required(),
+  address: Joi.string().required(),
+  paymentType: Joi.string().allow(null).required(),
 })
