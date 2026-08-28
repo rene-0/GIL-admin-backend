@@ -14,6 +14,8 @@ export namespace ICreateOrder {
       quantity: number
       ingredients: string[]
     }>
+    paymentType: string
+    address: string | null
   }
 
   export type Response = Order | undefined

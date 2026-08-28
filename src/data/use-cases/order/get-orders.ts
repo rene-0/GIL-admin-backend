@@ -43,6 +43,8 @@ export class GetOrders implements IGetOrders {
             ),
             order.createdAt,
             order.updatedAt,
+            order.paymentType,
+            order.address,
             order?.user?.id
               ? new User(order.user.id, order.user.name, order.user.email, "", order.user.phoneNumber, order.user.createdAt, order.user.updatedAt)
               : undefined,

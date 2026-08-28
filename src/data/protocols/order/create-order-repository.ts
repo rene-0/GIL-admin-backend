@@ -12,6 +12,8 @@ export namespace CreateOrderRepository {
     status: Order["status"]
     conversationId?: string
     contactId?: string
+    paymentType: string
+    address: string | null
   }
 
   type Product = {

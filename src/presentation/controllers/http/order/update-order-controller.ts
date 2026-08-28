@@ -1,5 +1,4 @@
 import { Request } from "express"
-import { Contact } from "../../../../domain/models/entities/Contact"
 import { Order } from "../../../../domain/models/entities/Order"
 import { IUpdateOrder } from "../../../../domain/use-cases/order/update-order"
 import { badRequest, notFound, ok, serverError } from "../../../helpers/http-helper"
@@ -16,7 +15,7 @@ export class UpdateOrderController implements HttpController {
   async handle(request: UpdateOrderController.HttpRequest): Promise<HttpResponse<UpdateOrderController.Response>> {
     try {
       const { id } = request.params
-      const { status, products } = request.body
+      const { status, products, address, paymentType } = request.body
 
       const { isValid, errors } = this.validator.validate({
         id,
@@ -31,6 +30,8 @@ export class UpdateOrderController implements HttpController {
         orderId: id,
         status,
         products,
+        address,
+        paymentType,
       })
       if (!order) {
         return notFound("Pedido não encontrado.")
@@ -54,8 +55,9 @@ export namespace UpdateOrderController {
 
   type Body = {
     status?: Order["status"]
-    contactId?: Contact["id"]
     products?: Product[]
+    paymentType?: string
+    address?: string | null
   }
 
   type Product = {

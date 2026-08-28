@@ -10,6 +10,8 @@ export class Order {
     private readonly _orderProducts: OrderProduct[],
     private readonly _createdAt: string,
     private readonly _updatedAt: string,
+    private readonly _paymentType: "card" | "money",
+    private readonly _address: string | null,
     private readonly _user?: User,
     private readonly _admin?: Admin,
     private readonly _contact?: Contact,
@@ -38,6 +40,12 @@ export class Order {
   }
   get updatedAt() {
     return this._updatedAt
+  }
+  get paymentType() {
+    return this._paymentType
+  }
+  get address() {
+    return this._address
   }
 
   get total() {

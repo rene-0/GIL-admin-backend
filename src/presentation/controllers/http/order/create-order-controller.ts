@@ -16,10 +16,10 @@ export class CreateOrderController implements HttpController {
 
   async handle(request: CreateOrderController.HttpRequest): Promise<HttpResponse<CreateOrderController.Response>> {
     try {
-      const { products, contactId } = request.body
+      const { products, contactId, address, paymentType } = request.body
       const adminId = request.admin!.id
 
-      const { isValid, errors } = this.validator.validate({ products, contactId })
+      const { isValid, errors } = this.validator.validate({ products, contactId, address, paymentType })
       if (!isValid) {
         return badRequest(errors)
       }
@@ -30,7 +30,7 @@ export class CreateOrderController implements HttpController {
         return badRequest(canCreateOrderResult.message)
       }
 
-      const order = await this.createOrder.createOrder({ adminId, products, contactId })
+      const order = await this.createOrder.createOrder({ adminId, products, contactId, address, paymentType })
 
       if (!order) {
         return badRequest("Failed to create order")
@@ -55,6 +55,8 @@ export namespace CreateOrderController {
   type Body = {
     products: Product[]
     contactId: Contact["id"]
+    paymentType: string
+    address: string | null
   }
 
   type Product = {
@@ -65,7 +67,6 @@ export namespace CreateOrderController {
 
   export type Response = {
     id: string
-    // userId: string
     status: string
     createdAt: string
     updatedAt: string

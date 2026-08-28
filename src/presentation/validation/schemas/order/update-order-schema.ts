@@ -4,6 +4,8 @@ export const updateOrderSchema = Joi.object({
   id: Joi.string().required(),
   status: Joi.string().valid("canceled", "pending", "accepted", "done"),
   contactId: Joi.string(),
+  address: Joi.string().required(),
+  paymentType: Joi.string().allow(null).required(),
   products: Joi.array()
     .items(
       Joi.object({

@@ -19,6 +19,8 @@ export class CreateOrder implements ICreateOrder {
       products: request.products,
       conversationId: request?.conversationId,
       contactId: request?.contactId,
+      address: request.address,
+      paymentType: request.paymentType,
     })
 
     if (!createdOrder) {
@@ -56,6 +58,8 @@ export class CreateOrder implements ICreateOrder {
       ),
       order.createdAt,
       order.updatedAt,
+      order.paymentType,
+      order.address,
       order?.user?.id
         ? new User(order.user.id, order.user.name, order.user.email, "", order.user.phoneNumber, order.user.createdAt, order.user.updatedAt)
         : undefined,
