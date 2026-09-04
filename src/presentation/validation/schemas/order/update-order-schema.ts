@@ -1,11 +1,12 @@
-import Joi from "joi"
+import Joi from 'joi'
 
 export const updateOrderSchema = Joi.object({
   id: Joi.string().required(),
-  status: Joi.string().valid("canceled", "pending", "accepted", "done"),
+  status: Joi.string().valid('canceled', 'pending', 'accepted', 'done'),
   contactId: Joi.string(),
-  address: Joi.string().required(),
-  paymentType: Joi.string().allow(null).required(),
+  address: Joi.string().allow(null),
+  paymentType: Joi.string().valid('money', 'card'),
+  deliveryType: Joi.string().valid('delivery', 'takeout'),
   products: Joi.array()
     .items(
       Joi.object({
@@ -15,4 +16,4 @@ export const updateOrderSchema = Joi.object({
       }),
     )
     .min(1),
-}).or("status", "contactId", "products")
+}).or('status', 'contactId', 'products')

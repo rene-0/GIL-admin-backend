@@ -45,6 +45,8 @@ export class GetOrder implements IGetOrder {
       order.updatedAt,
       order.paymentType,
       order.address,
+      order.deliveryType,
+      order.deliveryFee,
       order?.user?.id
         ? new User(order.user.id, order.user.name, order.user.email, "", order.user.phoneNumber, order.user.createdAt, order.user.updatedAt)
         : undefined,

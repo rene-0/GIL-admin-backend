@@ -1,3 +1,4 @@
+import { Configuration } from "../../../domain/models/entities/Configuration"
 import { Message } from "../../../domain/models/entities/Message"
 import { ICanCreateOrder } from "../../../domain/use-cases/can/can-create-order"
 import { IUpdateConversation } from "../../../domain/use-cases/conversation/update-conversation"
@@ -59,7 +60,9 @@ export class SendGeminiReply implements ISendGeminiReply {
       // To do: also cache this in Redis for performance
       const contactOrders = await this.getOrdersByContactIdRepository.getOrdersByContactId({ contactId: contact.id })
 
-      const generatedResponse = await new GeminiClient(configuration.config.geminiApiKey, products.data, contactOrders).generateContent(
+      const config = new Configuration(configuration.id, configuration.config, configuration.updatedAt)
+
+      const generatedResponse = await new GeminiClient(config, products.data, contactOrders).generateContent(
         historyForGemini,
       )
 
@@ -151,6 +154,9 @@ export class SendGeminiReply implements ISendGeminiReply {
           products: createOrderFunctionArgs.products,
           contactId: conversation.contact.id,
           conversationId: conversation.id,
+          address: createOrderFunctionArgs.address,
+          paymentType: createOrderFunctionArgs.paymentType,
+          deliveryType: createOrderFunctionArgs.deliveryType
         })
       }
     }
