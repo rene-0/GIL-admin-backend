@@ -5,7 +5,6 @@ type Configs = {
   geminiApiKey: string
   restaurantName: string
   whatsappPhoneId: string
-  whatsappAccountId: string
 }
 
 export class Configuration {

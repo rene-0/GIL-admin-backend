@@ -30,7 +30,6 @@ export namespace GetConfigurationController {
       geminiApiKey: string
       restaurantName: string
       whatsappPhoneId: string
-      whatsappAccountId: string
     }
     updatedAt: string
   }
