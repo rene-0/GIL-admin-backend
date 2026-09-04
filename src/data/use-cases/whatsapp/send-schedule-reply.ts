@@ -41,16 +41,19 @@ export class SendScheduleReply implements ISendScheduleReply {
 
     const now = new Date()
 
-    const formatter = new Intl.DateTimeFormat("pt-BR", {
-      timeZone: "America/Sao_Paulo",
-      dateStyle: "short",
-      timeStyle: "medium",
-    })
+    const currentDateString = new Intl.DateTimeFormat('en-CA', {
+      timeZone: 'America/Sao_Paulo',
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+    }).format(now);
 
-    const currentDate = formatter.format(now)
-
-    const currentDateString = currentDate.split(", ")[0].replaceAll("/", "-")
-    const currentTimeString = currentDate.split(", ")[1]
+    const currentTimeString = new Intl.DateTimeFormat('pt-BR', {
+      timeZone: 'America/Sao_Paulo',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+    }).format(now);
 
     const currentDateTimeOpeningHourExceptions = await this.openingHourExceptionRepository.findOpeningHourExceptionsByDate({
       date: currentDateString,
