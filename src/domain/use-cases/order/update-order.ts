@@ -5,17 +5,20 @@ export interface IUpdateOrder {
 }
 
 export namespace IUpdateOrder {
-  export type Product = {
-    id: string
-    quantity: number
-    ingredients: string[]
-  }
-
   export type Request = {
     orderId: string
     status?: Order["status"]
     contactId?: string
     products?: Product[]
+    paymentType?: string
+    address?: string | null
+    deliveryType?: "delivery" | "takeout"
+  }
+
+  type Product = {
+    id: string
+    quantity: number
+    ingredients: string[]
   }
 
   export type Response = Order | null

@@ -1,12 +1,13 @@
-import { QueryTypes } from "sequelize"
-import { CreateOrderRepository } from "../../../../data/protocols/order/create-order-repository"
-import { DeleteOrderRepository } from "../../../../data/protocols/order/delete-order-repository"
-import { FindContactPendingOrdersRepository } from "../../../../data/protocols/order/find-contact-pending-orders-repository"
-import { GetOrderRepository } from "../../../../data/protocols/order/get-order-repository"
-import { GetOrdersByContactIdRepository } from "../../../../data/protocols/order/get-orders-by-client-id-repository"
-import { GetOrdersRepository } from "../../../../data/protocols/order/get-orders-repository"
-import { UpdateOrderRepository } from "../../../../data/protocols/order/update-order-repository"
-import { SequelizeHelper } from "../helpers/sequelize-helper"
+import { QueryTypes } from 'sequelize'
+import { CreateOrderRepository } from '../../../../data/protocols/order/create-order-repository'
+import { DeleteOrderRepository } from '../../../../data/protocols/order/delete-order-repository'
+import { FindContactPendingOrdersRepository } from '../../../../data/protocols/order/find-contact-pending-orders-repository'
+import { GetOrderRepository } from '../../../../data/protocols/order/get-order-repository'
+import { GetOrdersByContactIdRepository } from '../../../../data/protocols/order/get-orders-by-client-id-repository'
+import { GetOrdersRepository } from '../../../../data/protocols/order/get-orders-repository'
+import { UpdateOrderRepository } from '../../../../data/protocols/order/update-order-repository'
+import { normalizeDecimalToNumber } from '../helpers/normalize-decimal'
+import { SequelizeHelper } from '../helpers/sequelize-helper'
 
 export class OrderRepository
   implements
@@ -26,7 +27,7 @@ export class OrderRepository
       const setParts: string[] = []
 
       if (request.status !== undefined) {
-        setParts.push("status = :status")
+        setParts.push('status = :status')
         replacements.status = request.status
       }
 
@@ -35,11 +36,31 @@ export class OrderRepository
         replacements.contactId = request.contactId
       }
 
+      if (request.paymentType !== undefined) {
+        setParts.push('"paymentType" = :paymentType')
+        replacements.paymentType = request.paymentType
+      }
+
+      if (request.address !== undefined) {
+        setParts.push('"address" = :address')
+        replacements.address = request.address
+      }
+
+      if (request.deliveryType !== undefined) {
+        setParts.push('"deliveryType" = :deliveryType')
+        replacements.deliveryType = request.deliveryType
+      }
+
+      if (request.deliveryFee !== undefined) {
+        setParts.push('"deliveryFee" = :deliveryFee')
+        replacements.deliveryFee = request.deliveryFee
+      }
+
       let orderId: string
       if (setParts.length > 0) {
         const [order] = await this.sequelize.query<{ id: string }>(
           `UPDATE "Orders"
-             SET ${setParts.join(", ")}, "updatedAt" = NOW()
+             SET ${setParts.join(', ')}, "updatedAt" = NOW()
              WHERE id = :orderId
              RETURNING id`,
           {
@@ -50,7 +71,7 @@ export class OrderRepository
         )
         orderId = order?.id
         if (!orderId) {
-          throw new Error("Order id not found")
+          throw new Error('Order id not found')
         }
       } else {
         const [order] = await this.sequelize.query<{ id: string }>(`SELECT id FROM "Orders" WHERE id = :orderId`, {
@@ -60,7 +81,7 @@ export class OrderRepository
         })
         orderId = order?.id
         if (!orderId) {
-          throw new Error("Order id not found")
+          throw new Error('Order id not found')
         }
         await this.sequelize.query(`UPDATE "Orders" SET "updatedAt" = NOW() WHERE id = :orderId`, {
           replacements,
@@ -70,14 +91,14 @@ export class OrderRepository
       }
 
       if (request.products) {
-        const existingOrderProducts = await this.sequelize.query<{ id: string; productId: string }>(
-          `SELECT id, "productId" FROM "OrderProducts" WHERE "orderId" = :orderId ORDER BY "createdAt" ASC, id ASC`,
-          {
-            replacements: { ...replacements, orderId },
-            type: QueryTypes.SELECT,
-            transaction,
-          },
-        )
+        const existingOrderProducts = await this.sequelize.query<{
+          id: string
+          productId: string
+        }>(`SELECT id, "productId" FROM "OrderProducts" WHERE "orderId" = :orderId ORDER BY "createdAt" ASC, id ASC`, {
+          replacements: { ...replacements, orderId },
+          type: QueryTypes.SELECT,
+          transaction,
+        })
 
         const incomingProducts = request.products
         const incomingProductIds = incomingProducts.map((item) => item.id)
@@ -194,8 +215,8 @@ export class OrderRepository
       type: QueryTypes.SELECT,
     })
 
-    const hasPagination = typeof limit === "number" && limit > 0
-    const paginationSql = hasPagination ? "LIMIT :limit OFFSET :offset" : ""
+    const hasPagination = typeof limit === 'number' && limit > 0
+    const paginationSql = hasPagination ? 'LIMIT :limit OFFSET :offset' : ''
 
     const orders = await this.sequelize.query<GetOrdersRepository.QueryResponse>(
       `SELECT
@@ -203,6 +224,10 @@ export class OrderRepository
           o.status as "order.status",
           o."createdAt" as "order.createdAt",
           o."updatedAt" as "order.updatedAt",
+          o."paymentType" as "order.paymentType",
+          o."deliveryType" as "order.deliveryType",
+          o."address" as "order.address",
+          o."deliveryFee" as "order.deliveryFee",
           op.id as "orderProduct.id",
           op.quantity as "orderProduct.quantity",
           op."paidPrice" as "orderProduct.paidPrice",
@@ -235,7 +260,7 @@ export class OrderRepository
           c."createdAt" as "contact.createdAt",
           c."updatedAt" as "contact.updatedAt"
         FROM (
-          SELECT id, status, "userId", "adminId", "contactId", "createdAt", "updatedAt"
+          SELECT id, status, address, "deliveryType", "paymentType", "deliveryFee", "userId", "adminId", "contactId", "createdAt", "updatedAt"
           FROM "Orders"
           ORDER BY "createdAt" DESC, id DESC
           ${paginationSql}
@@ -270,14 +295,14 @@ export class OrderRepository
     // Group by order.id
     const orderMap = new Map<
       string,
-      Omit<GetOrdersRepository.Response["data"][number], "orderProducts"> & {
-        orderProducts: Map<string, GetOrdersRepository.Response["data"][number]["orderProducts"][number]>
+      Omit<GetOrdersRepository.Order, 'orderProducts'> & {
+        orderProducts: Map<string, GetOrdersRepository.OrderProduct>
       }
     >()
     for (const row of orders) {
       const orderId = row.order.id
       if (!orderMap.has(orderId)) {
-        const orderProductsMap = new Map<string, GetOrdersRepository.Response["data"][number]["orderProducts"][number]>()
+        const orderProductsMap = new Map<string, GetOrdersRepository.OrderProduct>()
         orderMap.set(orderId, {
           id: row.order.id,
           status: row.order.status,
@@ -287,6 +312,10 @@ export class OrderRepository
           orderProducts: orderProductsMap,
           createdAt: row.order.createdAt,
           updatedAt: row.order.updatedAt,
+          paymentType: row.order.paymentType,
+          deliveryType: row.order.deliveryType,
+          address: row.order.address,
+          deliveryFee: normalizeDecimalToNumber(row.order.deliveryFee),
         })
       }
       const order = orderMap.get(orderId)!
@@ -301,7 +330,8 @@ export class OrderRepository
           updatedAt: row.orderProduct.updatedAt,
         })
       }
-      order.orderProducts.get(orderProductId)!.product.ingredients.push({
+      const orderProduct = order.orderProducts.get(orderProductId)!
+      orderProduct.product.ingredients.push({
         id: row.orderProduct.ingredient.id,
         name: row.orderProduct.ingredient.name,
         createdAt: row.orderProduct.ingredient.createdAt,
@@ -309,9 +339,11 @@ export class OrderRepository
       })
     }
 
-    const ret = Array.from(orderMap.values()).map((order) => ({ ...order, orderProducts: Array.from(order.orderProducts.values()) }))
     return {
-      data: ret,
+      data: Array.from(orderMap.values()).map((order) => ({
+        ...order,
+        orderProducts: Array.from(order.orderProducts.values()),
+      })),
       total,
       offset: offset ?? 0,
       limit,
@@ -325,6 +357,10 @@ export class OrderRepository
           o.status as "order.status",
           o."createdAt" as "order.createdAt",
           o."updatedAt" as "order.updatedAt",
+          o."paymentType" as "order.paymentType",
+          o."deliveryType" as "order.deliveryType",
+          o."address" as "order.address",
+          o."deliveryFee" as "order.deliveryFee",
           op.id as "orderProduct.id",
           op.quantity as "orderProduct.quantity",
           op."paidPrice" as "orderProduct.paidPrice",
@@ -362,7 +398,7 @@ export class OrderRepository
         LEFT JOIN "Users" u ON u.id = o."userId"
         LEFT JOIN "Admins" a ON a.id = o."adminId"
         LEFT JOIN "Contacts" c ON c.id = o."contactId"
-        INNER JOIN "OrderProductsIngredients" opi ON op.id = opi."orderProductId"  
+        INNER JOIN "OrderProductsIngredients" opi ON op.id = opi."orderProductId"
         INNER JOIN "Ingredients" i ON i.id = opi."ingredientId"
         WHERE o.id = :orderId`,
       {
@@ -393,6 +429,10 @@ export class OrderRepository
       orderProducts: [],
       createdAt: order.order.createdAt,
       updatedAt: order.order.updatedAt,
+      paymentType: order.order.paymentType,
+      deliveryType: order.order.deliveryType,
+      deliveryFee: order.order.deliveryFee,
+      address: order.order.address,
     }
 
     for (const order of orders) {
@@ -424,8 +464,8 @@ export class OrderRepository
     try {
       // Insert order
       const [order] = await this.sequelize.query<{ id: string }>(
-        `INSERT INTO "Orders" (status, "userId", "adminId", "conversationId", "contactId", "createdAt", "updatedAt")
-         VALUES (:status, :userId, :adminId, :conversationId, :contactId, NOW(), NOW())
+        `INSERT INTO "Orders" (status, "userId", "adminId", "conversationId", "contactId", "paymentType", "deliveryType", "address", "deliveryFee", "createdAt", "updatedAt")
+         VALUES (:status, :userId, :adminId, :conversationId, :contactId, :paymentType, :deliveryType, :address, :deliveryFee, NOW(), NOW())
          RETURNING id`,
         {
           replacements: {
@@ -434,6 +474,10 @@ export class OrderRepository
             ...(request?.conversationId ? { conversationId: request?.conversationId } : { conversationId: null }),
             ...(request?.contactId ? { contactId: request?.contactId } : { contactId: null }),
             status: request.status,
+            paymentType: request.paymentType,
+            address: request.address,
+            deliveryType: request.deliveryType,
+            deliveryFee: request.deliveryFee,
           },
           type: QueryTypes.SELECT,
           transaction,
@@ -475,7 +519,7 @@ export class OrderRepository
 
       await transaction.commit()
 
-      console.log("created order", order.id)
+      console.log('created order', order.id)
 
       return {
         id: order.id,
@@ -528,6 +572,10 @@ export class OrderRepository
           o.status as "order.status",
           o."createdAt" as "order.createdAt",
           o."updatedAt" as "order.updatedAt",
+          o."deliveryType" as "order.deliveryType",
+          o."paymentType" as "order.paymentType",
+          o."deliveryFee" as "order.deliveryFee",
+          o."address" as "order.address",
           op.id as "orderProduct.id",
           op.quantity as "orderProduct.quantity",
           op."paidPrice" as "orderProduct.paidPrice",
@@ -558,8 +606,8 @@ export class OrderRepository
         INNER JOIN "Products" p ON p.id = op."productId"
         LEFT JOIN "Users" u ON u.id = o."userId"
         LEFT JOIN "Admins" a ON a.id = o."adminId"
-        INNER JOIN "OrderProductsIngredients" opi ON op.id = opi."orderProductId"  
-        INNER JOIN "Ingredients" i ON i.id = opi."ingredientId"
+        LEFT JOIN "OrderProductsIngredients" opi ON op.id = opi."orderProductId"
+        LEFT JOIN "Ingredients" i ON i.id = opi."ingredientId"
         WHERE o."contactId" = :contactId`,
       {
         replacements: { contactId: request.contactId },
@@ -575,20 +623,24 @@ export class OrderRepository
     // Group by order.id
     const orderMap = new Map<
       string,
-      Omit<GetOrdersByContactIdRepository.Response[number], "orderProducts"> & {
-        orderProducts: Map<string, GetOrdersByContactIdRepository.Response[number]["orderProducts"][number]>
+      Omit<GetOrdersByContactIdRepository.Response[number], 'orderProducts'> & {
+        orderProducts: Map<string, GetOrdersByContactIdRepository.Response[number]['orderProducts'][number]>
       }
     >()
     for (const row of orders) {
       const orderId = row.order.id
       if (!orderMap.has(orderId)) {
-        const orderProductsMap = new Map<string, GetOrdersByContactIdRepository.Response[number]["orderProducts"][number]>()
+        const orderProductsMap = new Map<string, GetOrdersByContactIdRepository.Response[number]['orderProducts'][number]>()
         orderMap.set(orderId, {
           id: row.order.id,
           status: row.order.status,
           ...(row.user?.id ? { user: row.user } : {}),
           ...(row.admin?.id ? { admin: row.admin } : {}),
           orderProducts: orderProductsMap,
+          address: row.order.address,
+          deliveryType: row.order.deliveryType,
+          deliveryFee: row.order.deliveryFee,
+          paymentType: row.order.paymentType,
           createdAt: row.order.createdAt,
           updatedAt: row.order.updatedAt,
         })
@@ -613,7 +665,10 @@ export class OrderRepository
       })
     }
 
-    const ret = Array.from(orderMap.values()).map((order) => ({ ...order, orderProducts: Array.from(order.orderProducts.values()) }))
+    const ret = Array.from(orderMap.values()).map((order) => ({
+      ...order,
+      orderProducts: Array.from(order.orderProducts.values()),
+    }))
     return ret
   }
 
@@ -623,6 +678,9 @@ export class OrderRepository
       `SELECT
           o.id as "order.id",
           o.status as "order.status",
+          o."deliveryType" as "order.deliveryType",
+          o."paymentType" as "order.paymentType",
+          o."address" as "order.address",
           o."createdAt" as "order.createdAt",
           o."updatedAt" as "order.updatedAt",
           op.id as "orderProduct.id",
@@ -655,8 +713,8 @@ export class OrderRepository
         INNER JOIN "Products" p ON p.id = op."productId"
         LEFT JOIN "Users" u ON u.id = o."userId"
         LEFT JOIN "Admins" a ON a.id = o."adminId"
-        INNER JOIN "OrderProductsIngredients" opi ON op.id = opi."orderProductId"  
-        INNER JOIN "Ingredients" i ON i.id = opi."ingredientId"
+        LEFT JOIN "OrderProductsIngredients" opi ON op.id = opi."orderProductId"
+        LEFT JOIN "Ingredients" i ON i.id = opi."ingredientId"
         WHERE o."contactId" = :contactId
         AND o.status = 'pending'`,
       {
@@ -673,14 +731,14 @@ export class OrderRepository
     // Group by order.id
     const orderMap = new Map<
       string,
-      Omit<FindContactPendingOrdersRepository.Response[number], "orderProducts"> & {
-        orderProducts: Map<string, FindContactPendingOrdersRepository.Response[number]["orderProducts"][number]>
+      Omit<FindContactPendingOrdersRepository.Response[number], 'orderProducts'> & {
+        orderProducts: Map<string, FindContactPendingOrdersRepository.Response[number]['orderProducts'][number]>
       }
     >()
     for (const row of orders) {
       const orderId = row.order.id
       if (!orderMap.has(orderId)) {
-        const orderProductsMap = new Map<string, FindContactPendingOrdersRepository.Response[number]["orderProducts"][number]>()
+        const orderProductsMap = new Map<string, FindContactPendingOrdersRepository.Response[number]['orderProducts'][number]>()
         orderMap.set(orderId, {
           id: row.order.id,
           status: row.order.status,
@@ -689,6 +747,10 @@ export class OrderRepository
           orderProducts: orderProductsMap,
           createdAt: row.order.createdAt,
           updatedAt: row.order.updatedAt,
+          deliveryType: row.order.deliveryType,
+          paymentType: row.order.paymentType,
+          address: row.order.address,
+          deliveryFee: row.order.deliveryFee,
         })
       }
       const order = orderMap.get(orderId)!
@@ -711,7 +773,9 @@ export class OrderRepository
       })
     }
 
-    const ret = Array.from(orderMap.values()).map((order) => ({ ...order, orderProducts: Array.from(order.orderProducts.values()) }))
-    return ret
+    return Array.from(orderMap.values()).map((order) => ({
+      ...order,
+      orderProducts: Array.from(order.orderProducts.values()),
+    }))
   }
 }

@@ -1,7 +1,9 @@
-import { Order } from "../../../domain/models/entities/Order"
+import { Order } from '../../../domain/models/entities/Order'
 
 export interface CreateOrderRepository {
-  createOrder: (request: CreateOrderRepository.Request) => Promise<CreateOrderRepository.Response>
+  createOrder: (
+    request: CreateOrderRepository.Request,
+  ) => Promise<CreateOrderRepository.Response>
 }
 
 export namespace CreateOrderRepository {
@@ -9,9 +11,13 @@ export namespace CreateOrderRepository {
     userId?: string
     adminId?: string
     products: Product[]
-    status: Order["status"]
+    status: Order['status']
     conversationId?: string
     contactId?: string
+    paymentType: string
+    address: string | null
+    deliveryType: 'delivery' | 'takeout'
+    deliveryFee: number | null
   }
 
   type Product = {
