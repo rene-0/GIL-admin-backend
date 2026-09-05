@@ -2,9 +2,7 @@ import { Admin } from '../../../domain/models/entities/Admin'
 import { User } from '../../../domain/models/entities/User'
 
 export interface GetOrdersByContactIdRepository {
-  getOrdersByContactId: (
-    request: GetOrdersByContactIdRepository.Request,
-  ) => Promise<GetOrdersByContactIdRepository.Response>
+  getOrdersByContactId: (request: GetOrdersByContactIdRepository.Request) => Promise<GetOrdersByContactIdRepository.Response>
 }
 
 export namespace GetOrdersByContactIdRepository {
@@ -21,7 +19,7 @@ export namespace GetOrdersByContactIdRepository {
     deliveryType: 'delivery' | 'takeout'
     paymentType: 'card' | 'money'
     address: string | null
-    paymentFee: number | null
+    deliveryFee: number | null
     createdAt: string
     updatedAt: string
   }
@@ -42,7 +40,7 @@ export namespace GetOrdersByContactIdRepository {
       deliveryType: Order['deliveryType']
       paymentType: Order['paymentType']
       address: Order['address']
-      paymentFee: number | null
+      deliveryFee: number | null
       createdAt: string
       updatedAt: string
     }
@@ -54,7 +52,7 @@ export namespace GetOrdersByContactIdRepository {
       paidPrice: number
       createdAt: string
       updatedAt: string
-      ingredient?: OrderIngredient
+      ingredient: OrderIngredient
     }
     product: Product
   }
