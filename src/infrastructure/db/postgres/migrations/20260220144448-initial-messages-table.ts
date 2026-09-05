@@ -47,7 +47,7 @@ export = {
         },
       },
       sender: {
-        type: DataTypes.ENUM("agent", "customer", "ai"),
+        type: DataTypes.STRING,
         allowNull: false,
       },
       sentAt: {

@@ -31,6 +31,22 @@ export = {
           key: "id",
         },
       },
+      paymentType: {
+        type: DataTypes.STRING,
+        allowNull: false,
+      },
+      deliveryType: {
+        type: DataTypes.STRING,
+        allowNull: false,
+      },
+      deliveryFee: {
+        type: DataTypes.DECIMAL,
+        allowNull: true,
+      },
+      address: {
+        type: DataTypes.STRING,
+        allowNull: true,
+      },
       conversationId: {
         type: DataTypes.BIGINT,
         autoIncrement: false,

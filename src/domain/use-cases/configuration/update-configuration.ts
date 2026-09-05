@@ -12,7 +12,6 @@ export namespace IUpdateConfiguration {
     geminiApiKey: string
     restaurantName: string
     whatsappPhoneId: string
-    whatsappAccountId: string
   }
 
   export type Response = Configuration

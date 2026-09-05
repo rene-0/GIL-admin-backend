@@ -10,7 +10,6 @@ export namespace UpdateConfigurationRepository {
     restaurantName: string
     whatsappKey: string
     whatsappPhoneId: string
-    whatsappAccountId: string
   }
 
   export type Response = {
@@ -22,7 +21,6 @@ export namespace UpdateConfigurationRepository {
       geminiApiKey: string
       restaurantName: string
       whatsappPhoneId: string
-      whatsappAccountId: string
     }
     updatedAt: string
   }

@@ -1,28 +1,17 @@
-import { QueryTypes, Transaction } from "sequelize"
-import { AddProductIngredientRepository } from "../../../../data/protocols/product/add-product-ingredient-repository"
-import { CreateProductRepository } from "../../../../data/protocols/product/create-product-repository"
-import { DeleteProductRepository } from "../../../../data/protocols/product/delete-product-repository"
-import { GetProductRepository } from "../../../../data/protocols/product/get-product-repository"
-import { GetProductsRepository } from "../../../../data/protocols/product/get-products-repository"
-import { UpdateProductRepository } from "../../../../data/protocols/product/update-product-repository"
-import { SequelizeHelper } from "../helpers/sequelize-helper"
+import { QueryTypes, Transaction } from 'sequelize'
+import { AddProductIngredientRepository } from '../../../../data/protocols/product/add-product-ingredient-repository'
+import { CreateProductRepository } from '../../../../data/protocols/product/create-product-repository'
+import { DeleteProductRepository } from '../../../../data/protocols/product/delete-product-repository'
+import { GetProductRepository } from '../../../../data/protocols/product/get-product-repository'
+import { GetProductsRepository } from '../../../../data/protocols/product/get-products-repository'
+import { UpdateProductRepository } from '../../../../data/protocols/product/update-product-repository'
+import { SequelizeHelper } from '../helpers/sequelize-helper'
 
 export class ProductRepository
-  implements
-    GetProductRepository,
-    GetProductsRepository,
-    CreateProductRepository,
-    UpdateProductRepository,
-    DeleteProductRepository,
-    AddProductIngredientRepository
+  implements GetProductRepository, GetProductsRepository, CreateProductRepository, UpdateProductRepository, DeleteProductRepository, AddProductIngredientRepository
 {
   constructor(private readonly sequelize = SequelizeHelper.instance.sequelize) {}
-  async getProducts({
-    limit = undefined,
-    offset = undefined,
-    name = undefined,
-    ids = undefined,
-  }: GetProductsRepository.Request): Promise<GetProductsRepository.Response> {
+  async getProducts({ limit = undefined, offset = undefined, name = undefined, ids = undefined }: GetProductsRepository.Request): Promise<GetProductsRepository.Response> {
     const conditions: string[] = []
     const replacements: any = {}
 
@@ -36,7 +25,7 @@ export class ProductRepository
       replacements.ids = ids
     }
 
-    const countFilterSql = conditions.length > 0 ? `where ${conditions.join(" AND ")}` : ""
+    const countFilterSql = conditions.length > 0 ? `where ${conditions.join(' AND ')}` : ''
     const countSql = `
       select count(distinct p.id) as total
       from "Products" p
@@ -50,8 +39,8 @@ export class ProductRepository
     })
 
     const hasPagination = limit !== undefined && offset !== undefined
-    const paginationSql = hasPagination ? "limit :limit offset :offset" : ""
-    const searchSql = conditions.length > 0 ? `where ${conditions.join(" AND ")}` : ""
+    const paginationSql = hasPagination ? 'limit :limit offset :offset' : ''
+    const searchSql = conditions.length > 0 ? `where ${conditions.join(' AND ')}` : ''
 
     const products = await this.sequelize.query<GetProductsRepository.QueryResponse>(
       `
@@ -72,7 +61,7 @@ export class ProductRepository
         order by "createdAt" desc
         ${paginationSql}
       ) p
-      left join "ProductIngredients" pi on pi."productId" = p.id
+      left join "ProductsIngredients" pi on pi."productId" = p.id
       left join "Ingredients" i on i.id = pi."ingredientId"
       order by p."createdAt" desc
     `, // Order by has to match the order in the subquery to ensure correct pagination when joining with ingredients
@@ -96,7 +85,7 @@ export class ProductRepository
       }
     }
 
-    const productsMap = new Map<string, GetProductsRepository.Response["data"][number]>()
+    const productsMap = new Map<string, GetProductsRepository.Response['data'][number]>()
     for (const row of products) {
       const productId = row.id
       if (!productsMap.has(productId)) {
@@ -140,7 +129,7 @@ export class ProductRepository
         p."createdAt",
         p."updatedAt"
       from "Products" p
-      left join "ProductIngredients" pi on (pi."productId" = p.id)
+      left join "ProductsIngredients" pi on (pi."productId" = p.id)
       left join "Ingredients" i on (i.id = pi."ingredientId")
       where p.id = :productId
     `
@@ -196,7 +185,7 @@ export class ProductRepository
       )
 
       if (!product) {
-        throw new Error("Failed to create product")
+        throw new Error('Failed to create product')
       }
 
       if (request.ingredientIds && request.ingredientIds.length > 0) {
@@ -215,7 +204,7 @@ export class ProductRepository
 
   async addProductIngredient(request: AddProductIngredientRepository.Request, transaction: Transaction): Promise<void> {
     const ingredientSql = `
-      insert into "ProductIngredients" ("productId", "ingredientId")
+      insert into "ProductsIngredients" ("productId", "ingredientId")
       values (:productId, :ingredientId)
     `
 
@@ -249,7 +238,7 @@ export class ProductRepository
       )) as UpdateProductRepository.Response
 
       if (product && ingredientIds !== undefined) {
-        await this.sequelize.query('delete from "ProductIngredients" where "productId" = :productId', {
+        await this.sequelize.query('delete from "ProductsIngredients" where "productId" = :productId', {
           replacements: { productId: id },
           type: QueryTypes.DELETE,
           transaction,
@@ -274,7 +263,7 @@ export class ProductRepository
     const transaction = await this.sequelize.transaction()
 
     try {
-      await this.sequelize.query('delete from "ProductIngredients" where "productId" = :productId', {
+      await this.sequelize.query('delete from "ProductsIngredients" where "productId" = :productId', {
         replacements: { productId: request.id },
         type: QueryTypes.DELETE,
         transaction,

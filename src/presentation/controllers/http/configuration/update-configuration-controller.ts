@@ -13,13 +13,12 @@ export class UpdateConfigurationController implements HttpController {
 
   async handle(request: UpdateConfigurationController.HttpRequest): Promise<HttpResponse<UpdateConfigurationController.Response>> {
     try {
-      const { deliveryFee, geminiApiKey, restaurantName, storeStatus, whatsappAccountId, whatsappKey, whatsappPhoneId } = request.body
+      const { deliveryFee, geminiApiKey, restaurantName, storeStatus, whatsappKey, whatsappPhoneId } = request.body
       const { isValid, errors } = this.validator.validate({
         deliveryFee,
         geminiApiKey,
         restaurantName,
         storeStatus,
-        whatsappAccountId,
         whatsappKey,
         whatsappPhoneId,
       })
@@ -32,7 +31,6 @@ export class UpdateConfigurationController implements HttpController {
         geminiApiKey,
         restaurantName,
         storeStatus,
-        whatsappAccountId,
         whatsappKey,
         whatsappPhoneId,
       })
@@ -53,7 +51,6 @@ export namespace UpdateConfigurationController {
     geminiApiKey: string
     restaurantName: string
     whatsappPhoneId: string
-    whatsappAccountId: string
   }
 
   export type Response = {
@@ -65,7 +62,6 @@ export namespace UpdateConfigurationController {
       geminiApiKey: string
       restaurantName: string
       whatsappPhoneId: string
-      whatsappAccountId: string
     }
     updatedAt: string
   }

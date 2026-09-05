@@ -65,11 +65,6 @@ export class WhatsappMessageHandler implements IWhatsappMessageHandler {
 
       const newMessages: Message[] = []
       for (const message of messages) {
-        if (!this.isSupportedMessageType(message)) {
-          console.log("Unsupported message type", JSON.stringify(message))
-          continue
-        }
-
         const newMessage = await this.messageRepository.createMessage(
           {
             id: message.id,
@@ -106,23 +101,29 @@ export class WhatsappMessageHandler implements IWhatsappMessageHandler {
             newMessage.updatedAt,
           ),
         )
+        if (message.type !== "text") {
+          console.log("Unsupported message type", JSON.stringify(message))
+          await bullMQManager.debounce(
+            "automatic-message-type-reply",
+            "process-message",
+            `gemini-answer-${conversation.id}`,
+            {
+              conversationId: conversation.id,
+            },
+            3000,
+          )
+        }
       }
 
       if (conversation.mode === "ai") {
-        // Remove o job anterior caso exista para evitar múltiplas respostas do Gemini
-        // Junto com delay cria efeito de debounce, garantindo que o Gemini só responda depois que o cliente parar de enviar mensagens por 3 segundos
-        bullMQManager.removeJobIfExists("send-gemini-answer", `gemini-answer-${conversation.id}`)
-        // Idealmente usar outbox pattern para evitar inconsistências, mas para simplificar estamos publicando o job diretamente
-        bullMQManager.publish(
-          "send-gemini-answer",
+        await bullMQManager.debounce(
+          "automatic-conversation-reply",
           "process-conversation",
+          `gemini-answer-${conversation.id}`,
           {
             conversationId: conversation.id,
           },
-          {
-            delay: 3000,
-            jobId: `gemini-answer-${conversation.id}`,
-          },
+          3000,
         )
       }
 
@@ -135,11 +136,6 @@ export class WhatsappMessageHandler implements IWhatsappMessageHandler {
       console.log("Error processing incoming WhatsApp message:", error)
       throw error
     }
-  }
-
-  private isSupportedMessageType(message: IWhatsappMessageHandler.Message): boolean {
-    const supportedTypes = ["text", "image", "audio", "video", "document", "location", "contacts", "sticker"]
-    return supportedTypes.includes(message.type)
   }
 
   private extractMessageContent(message: IWhatsappMessageHandler.Message): string {

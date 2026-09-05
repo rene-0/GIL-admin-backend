@@ -1,4 +1,4 @@
-import { SendGeminiAnswer } from "../../../../data/use-cases/whatsapp/send-gemini-answer"
+import { SendGeminiReply } from "../../../../data/use-cases/whatsapp/send-gemini-reply"
 import { ConfigurationRepository } from "../../../../infrastructure/db/postgres/repositories/configuration-repository"
 import { ConversationsRepository } from "../../../../infrastructure/db/postgres/repositories/conversation-repository"
 import { MessageRepository } from "../../../../infrastructure/db/postgres/repositories/message-repository"
@@ -8,8 +8,8 @@ import { makeCanCreateOrder } from "../can/can-create-order-factory"
 import { makeUpdateConversation } from "../conversation/update-conversation-factory"
 import { makeCreateOrder } from "../order/create-order-factory"
 
-export const makeSendGeminiAnswer = () =>
-  new SendGeminiAnswer(
+export const makeSendGeminiReply = () =>
+  new SendGeminiReply(
     new MessageRepository(),
     new ConversationsRepository(),
     new ProductRepository(),

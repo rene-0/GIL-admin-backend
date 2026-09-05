@@ -2,6 +2,7 @@ import { QueryTypes } from "sequelize"
 import { CreateOpeningHourExceptionRepository } from "../../../../data/protocols/opening-hour-exception/create-opening-hour-exception-repository"
 import { DeleteOpeningHourExceptionRepository } from "../../../../data/protocols/opening-hour-exception/delete-opening-hour-exception-repository"
 import { FindOpeningHourExceptionByIdRepository } from "../../../../data/protocols/opening-hour-exception/find-opening-hour-exception-by-id-repository"
+import { FindOpeningHourExceptionsByDateRepository } from "../../../../data/protocols/opening-hour-exception/find-opening-hour-exceptions-by-date-repository"
 import { GetOpeningHourExceptionsRepository } from "../../../../data/protocols/opening-hour-exception/get-opening-hour-exceptions-repository"
 import { UpdateOpeningHourExceptionRepository } from "../../../../data/protocols/opening-hour-exception/update-opening-hour-exception-repository"
 import { SequelizeHelper } from "../helpers/sequelize-helper"
@@ -12,9 +13,74 @@ export class OpeningHourExceptionRepository
     CreateOpeningHourExceptionRepository,
     FindOpeningHourExceptionByIdRepository,
     DeleteOpeningHourExceptionRepository,
-    UpdateOpeningHourExceptionRepository
+    UpdateOpeningHourExceptionRepository,
+    FindOpeningHourExceptionsByDateRepository
 {
   constructor(private readonly sequelize = SequelizeHelper.instance.sequelize) {}
+  async findOpeningHourExceptionsByDate(
+    request: FindOpeningHourExceptionsByDateRepository.Request,
+  ): Promise<FindOpeningHourExceptionsByDateRepository.Response> {
+    const openingHourExceptions = await this.sequelize.query<GetOpeningHourExceptionsRepository.Query>(
+      `
+        SELECT 
+          ohe.id,
+          ohe."startDate",
+          ohe."endDate",
+          ohe.type,
+          ohe.reason,
+          ohe."createdAt",
+          ohe."updatedAt",
+          ohep.id as "exceptionPeriods.id",
+          ohep."start" as "exceptionPeriods.start",
+          ohep."end" as "exceptionPeriods.end",
+          ohep."createdAt" as "exceptionPeriods.createdAt",
+          ohep."updatedAt" as "exceptionPeriods.updatedAt",
+          ohep."openingHourExceptionId" as "exceptionPeriods.openingHourExceptionId"
+        FROM "OpeningHourExceptions" ohe
+        INNER JOIN "OpeningHourExceptionPeriods" ohep ON (ohe.id = ohep."openingHourExceptionId")
+        WHERE :date BETWEEN ohe."startDate" AND ohe."endDate" AND :time BETWEEN ohep."start" AND ohep."end"
+      `,
+      {
+        type: QueryTypes.SELECT,
+        nest: true,
+        replacements: {
+          date: request.date,
+          time: request.time,
+        },
+      },
+    )
+
+    if (openingHourExceptions.length <= 0) {
+      return []
+    }
+
+    const openingHourExceptionsMap = new Map<number, GetOpeningHourExceptionsRepository.Response[0]>()
+
+    for (const openingHourException of openingHourExceptions) {
+      if (!openingHourExceptionsMap.has(openingHourException.id)) {
+        openingHourExceptionsMap.set(openingHourException.id, {
+          id: openingHourException.id,
+          startDate: openingHourException.startDate,
+          endDate: openingHourException.endDate,
+          type: openingHourException.type,
+          reason: openingHourException.reason,
+          createdAt: openingHourException.createdAt,
+          updatedAt: openingHourException.updatedAt,
+          exceptionPeriods: [],
+        })
+      }
+      openingHourExceptionsMap.get(openingHourException.id)!.exceptionPeriods.push({
+        id: openingHourException.exceptionPeriods.id,
+        start: openingHourException.exceptionPeriods.start,
+        end: openingHourException.exceptionPeriods.end,
+        createdAt: openingHourException.exceptionPeriods.createdAt,
+        updatedAt: openingHourException.exceptionPeriods.updatedAt,
+        openingHourExceptionId: openingHourException.exceptionPeriods.openingHourExceptionId,
+      })
+    }
+
+    return Array.from(openingHourExceptionsMap.values())
+  }
 
   async updateOpeningHourException(request: UpdateOpeningHourExceptionRepository.Request): Promise<UpdateOpeningHourExceptionRepository.Response> {
     const transaction = await this.sequelize.transaction()

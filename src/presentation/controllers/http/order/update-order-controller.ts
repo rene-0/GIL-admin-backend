@@ -1,11 +1,15 @@
-import { Request } from "express"
-import { Contact } from "../../../../domain/models/entities/Contact"
-import { Order } from "../../../../domain/models/entities/Order"
-import { IUpdateOrder } from "../../../../domain/use-cases/order/update-order"
-import { badRequest, notFound, ok, serverError } from "../../../helpers/http-helper"
-import { HttpResponse } from "../../../protocols/http/http"
-import { HttpController } from "../../../protocols/http/http-controller"
-import { ISchemaValidator } from "../../../validation/schema-validator"
+import { Request } from 'express'
+import { Order } from '../../../../domain/models/entities/Order'
+import { IUpdateOrder } from '../../../../domain/use-cases/order/update-order'
+import {
+  badRequest,
+  notFound,
+  ok,
+  serverError,
+} from '../../../helpers/http-helper'
+import { HttpResponse } from '../../../protocols/http/http'
+import { HttpController } from '../../../protocols/http/http-controller'
+import { ISchemaValidator } from '../../../validation/schema-validator'
 
 export class UpdateOrderController implements HttpController {
   constructor(
@@ -13,16 +17,23 @@ export class UpdateOrderController implements HttpController {
     private readonly validator: ISchemaValidator,
   ) {}
 
-  async handle(request: UpdateOrderController.HttpRequest): Promise<HttpResponse<UpdateOrderController.Response>> {
+  async handle(
+    request: UpdateOrderController.HttpRequest,
+  ): Promise<HttpResponse<UpdateOrderController.Response>> {
     try {
       const { id } = request.params
-      const { status, products } = request.body
+      const { status, products, address, paymentType, deliveryType } =
+        request.body
 
       const { isValid, errors } = this.validator.validate({
         id,
         status,
         products,
+        address,
+        paymentType,
+        deliveryType,
       })
+
       if (!isValid) {
         return badRequest(errors)
       }
@@ -31,9 +42,13 @@ export class UpdateOrderController implements HttpController {
         orderId: id,
         status,
         products,
+        address,
+        paymentType,
+        deliveryType,
       })
+
       if (!order) {
-        return notFound("Pedido não encontrado.")
+        return notFound('Pedido não encontrado.')
       }
 
       return ok(order.toJson())
@@ -44,7 +59,9 @@ export class UpdateOrderController implements HttpController {
 }
 
 export namespace UpdateOrderController {
-  export type HttpRequest = Request<{ id: string }, any, Body> & { admin?: Admin }
+  export type HttpRequest = Request<{ id: string }, any, Body> & {
+    admin?: Admin
+  }
 
   type Admin = {
     id: string
@@ -53,9 +70,11 @@ export namespace UpdateOrderController {
   }
 
   type Body = {
-    status?: Order["status"]
-    contactId?: Contact["id"]
+    status?: Order['status']
     products?: Product[]
+    paymentType?: string
+    address?: string | null
+    deliveryType?: 'delivery' | 'takeout'
   }
 
   type Product = {
