@@ -196,7 +196,7 @@ export class GeminiClient {
                 description: 'Endereço completo de entrega. Caso a opção seja retirada no local envia NULL.',
               },
             },
-            required: ['products', 'paymentType', 'deliveryType'],
+            required: ['products', 'paymentType', 'deliveryType', 'address'],
           },
         },
         {
