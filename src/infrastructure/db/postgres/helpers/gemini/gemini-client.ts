@@ -59,16 +59,8 @@ export interface GenerationConfig {
 }
 
 export interface SafetySetting {
-  category:
-    | 'HARM_CATEGORY_HARASSMENT'
-    | 'HARM_CATEGORY_HATE_SPEECH'
-    | 'HARM_CATEGORY_SEXUALLY_EXPLICIT'
-    | 'HARM_CATEGORY_DANGEROUS_CONTENT'
-  threshold:
-    | 'BLOCK_NONE'
-    | 'BLOCK_LOW_AND_ABOVE'
-    | 'BLOCK_MED_AND_ABOVE'
-    | 'BLOCK_ONLY_HIGH'
+  category: 'HARM_CATEGORY_HARASSMENT' | 'HARM_CATEGORY_HATE_SPEECH' | 'HARM_CATEGORY_SEXUALLY_EXPLICIT' | 'HARM_CATEGORY_DANGEROUS_CONTENT'
+  threshold: 'BLOCK_NONE' | 'BLOCK_LOW_AND_ABOVE' | 'BLOCK_MED_AND_ABOVE' | 'BLOCK_ONLY_HIGH'
 }
 
 export interface GeminiResponse {
@@ -95,11 +87,7 @@ export interface UsageMetadata {
   totalTokenCount: number
 }
 
-export type GeminiModel =
-  | 'gemini-1.5-flash'
-  | 'gemini-1.5-flash-8b'
-  | 'gemini-1.5-pro'
-  | (string & {})
+export type GeminiModel = 'gemini-1.5-flash' | 'gemini-1.5-flash-8b' | 'gemini-1.5-pro' | (string & {})
 
 // To do: Change this to entity models
 type Product = {
@@ -184,7 +172,7 @@ export class GeminiClient {
                     ingredients: {
                       type: 'array',
                       description:
-                        'Lista de ids de ingredientes a serem removidos do produto (se aplicável).',
+                        'Lista de IDs de ingredientes que PERMANECERAM no produto. Se o cliente não pediu para remover nada, envie todos os IDs de ingredientes originais.',
                       items: {
                         type: 'string',
                       },
@@ -195,20 +183,17 @@ export class GeminiClient {
               },
               paymentType: {
                 type: 'string',
-                description:
-                  'Forma de pagamento escolhida pelo cliente (ex: dinheiro, cartão).',
+                description: 'Forma de pagamento escolhida pelo cliente (ex: dinheiro, cartão).',
                 enum: ['money', 'card'], // Opcional: limita as opções válidas
               },
               deliveryType: {
                 type: 'string',
-                description:
-                  'Forma de entrega escolhida pelo cliente (ex: entrega (delivery), retirada no local (takeout)).',
+                description: 'Forma de entrega escolhida pelo cliente (ex: entrega (delivery), retirada no local (takeout)).',
                 enum: ['delivery', 'takeout'], // Opcional: limita as opções válidas
               },
               address: {
                 type: 'string',
-                description:
-                  'Endereço completo de entrega. Omitir caso a opção seja retirada no local.',
+                description: 'Endereço completo de entrega. Caso a opção seja retirada no local envia NULL.',
               },
             },
             required: ['products', 'paymentType', 'deliveryType'],
@@ -216,16 +201,14 @@ export class GeminiClient {
         },
         {
           name: 'requestHumanIntervention',
-          description:
-            'Acionada quando o cliente solicita um atendente humano, quando a IA não consegue resolver uma dúvida complexa ou quando há comportamento suspeito/spam.',
+          description: 'Acionada quando o cliente solicita um atendente humano, quando a IA não consegue resolver uma dúvida complexa ou quando há comportamento suspeito/spam.',
           parameters: {
             type: 'object',
             properties: {
               reason: {
                 type: 'string',
                 enum: ['USER_REQUESTED', 'COMPLEX_ISSUE', 'SPAM_DETECTION'],
-                description:
-                  'O motivo do transbordo para o atendimento humano.',
+                description: 'O motivo do transbordo para o atendimento humano.',
               },
             },
             required: ['reason'],
@@ -252,10 +235,7 @@ export class GeminiClient {
   /*
    * Envia o prompt com suporte a System Instruction e Tools (Function Calling)
    */
-  public async generateContent(
-    history: Content[],
-    config?: Partial<GenerationConfig>,
-  ): Promise<Part[] | undefined> {
+  public async generateContent(history: Content[], config?: Partial<GenerationConfig>): Promise<Part[] | undefined> {
     const url = `${this.baseUrl}/${this.model}:generateContent?key=${this.configuration.configuration.geminiApiKey}`
     // console.log("history", JSON.stringify(history, null, 2))
 
@@ -286,24 +266,16 @@ export class GeminiClient {
     }
 
     try {
-      const response = await this.axiosInstance.post<GeminiResponse>(
-        url,
-        payload,
-      )
+      const response = await this.axiosInstance.post<GeminiResponse>(url, payload)
 
-      console.log(
-        'Raw Gemini response:',
-        JSON.stringify(response.data, null, 2),
-      )
+      console.log('Raw Gemini response:', JSON.stringify(response.data, null, 2))
 
       const candidate = response.data.candidates?.[0]
       const part = candidate?.content?.parts?.[0]
 
       if (!part) {
         if (candidate?.finishReason === 'SAFETY') {
-          throw new Error(
-            'A resposta foi bloqueada pelos filtros de segurança.',
-          )
+          throw new Error('A resposta foi bloqueada pelos filtros de segurança.')
         }
         return undefined
       }
@@ -319,11 +291,10 @@ export class GeminiClient {
   private generateMenuInstruction(): string {
     const menuJson = JSON.stringify(this.productsMenu)
     const customerOrders = JSON.stringify(this.orders)
-    const deliveryFee =
-      this.configuration.configuration.deliveryFee.toLocaleString('pt-BR', {
-        style: 'currency',
-        currency: 'BRL',
-      })
+    const deliveryFee = this.configuration.configuration.deliveryFee.toLocaleString('pt-BR', {
+      style: 'currency',
+      currency: 'BRL',
+    })
     const restaurantName = this.configuration.configuration.restaurantName
     const SYSTEM_INSTRUCTION = `
       ## PERSONA E TOM DE VOZ
@@ -369,6 +340,7 @@ export class GeminiClient {
         - Se o cliente não removeu nada, envie todos os IDs de ingredientes originais daquele produto.
       - *products.quantity*: A quantidade deve ser um número inteiro mior que zero representando quantas unidades daquele produto o cliente deseja.
       - *Comportamento ao chamar a Tool:* Sempre avise o cliente cordialmente que o pedido for registrado.
+      - *Obrigatório*: NUNCA responda em texto dizendo "Seu pedido foi registrado" ou "Pedido finalizado" sem ter executado a função 'createOrder' no mesmo turno.
       
       ## 🛡️ CONTROLE DE PEDIDO ÚNICO
         - *Verificação de Pedido Ativo:* Se os dados do sistema indicarem que já existe um pedido pendente (veja o campo "PEDIDOS_DO_CLIENTE"), NÃO execute a função 'createOrder' novamente.
@@ -377,6 +349,15 @@ export class GeminiClient {
 
         ## 📥 STATUS DO SISTEMA (CONTEXTO ATUAL)
         [PEDIDOS_DO_CLIENTE]: ${customerOrders}
+
+      ## 🛑 REGRA ABSOLUTA DE CRIAÇÃO DE PEDIDO:
+        Assim que o cliente confirmar o pedido e você tiver os dados de:
+        1. Produtos e Quantidades
+        2. Tipo de entrega (Entrega com endereço OU Retirada)
+        3. Forma de Pagamento
+
+        Você DEVE invocar a tool 'createOrder' IMEDIATAMENTE.
+        É PROIBIDO enviar uma mensagem de conclusão ("Pedido registrado", "Já estamos preparando", etc.) sem disparar a chamadas de função 'createOrder'.
       
       ## 🛑 TRANSBORDO E SEGURANÇA (HUMANO / SPAM)
         Você deve chamar a função 'requestHumanIntervention' imediatamente nas seguintes situações:
