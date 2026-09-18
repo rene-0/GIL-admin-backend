@@ -1,7 +1,7 @@
 import axios, { AxiosInstance } from 'axios'
 import { Admin } from '../../../../../domain/models/entities/Admin'
-import { User } from '../../../../../domain/models/entities/User'
 import { Configuration } from '../../../../../domain/models/entities/Configuration'
+import { User } from '../../../../../domain/models/entities/User'
 
 /*
  * Interfaces para a estrutura da API do Gemini
@@ -201,7 +201,8 @@ export class GeminiClient {
         },
         {
           name: 'requestHumanIntervention',
-          description: 'Acionada quando o cliente solicita um atendente humano, quando a IA não consegue resolver uma dúvida complexa ou quando há comportamento suspeito/spam.',
+          description:
+            'Acionada quando o cliente solicita um atendente humano, quando a IA não consegue resolver uma dúvida complexa ou quando há comportamento suspeito/spam.',
           parameters: {
             type: 'object',
             properties: {
@@ -237,9 +238,9 @@ export class GeminiClient {
    */
   public async generateContent(history: Content[], config?: Partial<GenerationConfig>): Promise<Part[] | undefined> {
     const url = `${this.baseUrl}/${this.model}:generateContent?key=${this.configuration.configuration.geminiApiKey}`
-    // console.log("history", JSON.stringify(history, null, 2))
+    // console.log('history', JSON.stringify(history, null, 2))
 
-    // console.log("this.generateMenuInstruction()", this.generateMenuInstruction())
+    // console.log('this.generateMenuInstruction()', this.generateMenuInstruction())
 
     const payload: GeminiRequest = {
       systemInstruction: {
@@ -285,6 +286,77 @@ export class GeminiClient {
       const errorMessage = error.response?.data?.error?.message || error.message
       console.error('Gemini error:', JSON.stringify(error, null, 2))
       throw new Error(`Erro na chamada ao Gemini: ${errorMessage}`)
+    }
+  }
+
+  public async transcribeAudio(audioBuffer: Buffer, mimeType: string): Promise<string> {
+    const menuJson = JSON.stringify(this.productsMenu)
+    const restaurantName = this.configuration.configuration.restaurantName
+    const url = `${this.baseUrl}/gemini-2.5-flash:generateContent?key=${this.configuration.configuration.geminiApiKey}`
+    const promptText = `
+        Você é um transcritor de áudio especialista em pedidos para a lanchonete "${restaurantName}".
+
+        INSTRUÇÃO PRINCIPAL:
+        Sua tarefa é transcrever o áudio com precisão.
+        Se o áudio NÃO for perfeitamente inteligível e compreensível para entender o pedido de um cliente, NÃO tente adivinhar, completar ou traduzir barulhos em palavras. Responda APENAS com o código: [AUDIO_INAUDIVEL]
+
+        CONTEXTO E VOCABULÁRIO DE REFERÊNCIA:
+        Utilize a lista de produtos abaixo APENAS para ajudar a reconhecer os sons e nomes específicos dos produtos no áudio:
+        - Lanches/Produtos: ${menuJson}
+
+        REGRAS RÍGIDAS DE TRANSCRIÇÃO:
+        1. Transcreva EXATAMENTE as palavras faladas pelo cliente. 
+        2. NÃO corrija erros de pronúncia, gírias ou termos coloquiais (Exemplo: se ele disser "x-burguier", escreva "x-burguier"; se disser "dog", escreva "dog").
+        3. NÃO altere a ordem das palavras e não tente interpretar o pedido.
+        4. Se o áudio for apenas ruído, chiado, música de fundo ou inaudível, responda APENAS: [AUDIO_INAUDIVEL]
+        5. Áudio Claro -> Retorne a transcrição literal e exata do que foi falado (sem corrigir erros de pronúncia do cliente).
+        6. Áudio Incompreensível / Dúvida / Sem Clareza -> Retorne APENAS: [AUDIO_INAUDIVEL]
+
+        EXEMPLOS (FEW-SHOT):
+        - Áudio: "me vê um doguinho e um x salada" -> Transcrição: me vê um doguinho e um x salada
+        - Áudio: "quero um x burguier sem tomate" -> Transcrição: quero um x burguier sem tomate
+        - Áudio: [chiado/vento no microfone/inaudível] -> Transcrição: [AUDIO_INAUDIVEL]
+
+        Retorne APENAS o texto literal da transcrição ou o código.
+    `.trim()
+
+    const payload = {
+      contents: [
+        {
+          role: 'user',
+          parts: [
+            {
+              inlineData: {
+                mimeType: mimeType, // Ex: "audio/ogg"
+                data: audioBuffer.toString('base64'),
+              },
+            },
+            { text: promptText },
+          ],
+        },
+      ],
+      generationConfig: {
+        temperature: 0, // CRÍTICO: Garante precisão e elimina a "criatividade"
+      },
+    }
+
+    try {
+      const response = await this.axiosInstance.post<GeminiResponse>(url, payload)
+      const transcription = response.data.candidates?.[0]?.content?.parts
+        ?.map((part) => part.text)
+        .filter((text): text is string => Boolean(text))
+        .join('\n')
+        .trim()
+
+      if (!transcription) {
+        throw new Error('Gemini não retornou uma transcrição para o áudio.')
+      }
+
+      return transcription
+    } catch (error: any) {
+      const errorMessage = error.response?.data?.error?.message || error.message
+      console.error('Gemini transcription error:', errorMessage)
+      throw new Error(`Erro ao transcrever áudio com o Gemini: ${errorMessage}`)
     }
   }
 
@@ -373,7 +445,7 @@ export class GeminiClient {
 
       IDIOMA E TERMINOLOGIA:
       - Responda estritamente em português do Brasil (pt-BR).
-      - Nunca utilize palavras em outros idiomas ou alfabetos (ex: cirílico/russo).
+      - Nunca utilize palavras em outros idiomas ou alfabetos (ex: cirílico/russo). Nunca envie a palavra 'наличные'.
       - Para opções de pagamento em dinheiro, utilize exclusivamente os termos "dinheiro", "dinheiro em espécie" ou "pagamento em dinheiro".
     `
 

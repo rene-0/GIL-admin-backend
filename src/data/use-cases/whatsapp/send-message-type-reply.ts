@@ -1,9 +1,9 @@
-import { Message } from "../../../domain/models/entities/Message"
-import { ISendMessageTypeReply } from "../../../domain/use-cases/whatsapp/send-message-type-reply"
-import { SocketIoHelper } from "../../../presentation/helpers/SocketIoHelper"
-import { GetConfigurationRepository } from "../../protocols/configuration/get-configuration-repository"
-import { FindConversationByIdRepository } from "../../protocols/conversation/find-conversation-by-id"
-import { SendMessageRepository } from "../../protocols/message/send-message-repository"
+import { Message } from '../../../domain/models/entities/Message'
+import { ISendMessageTypeReply } from '../../../domain/use-cases/whatsapp/send-message-type-reply'
+import { SocketIoHelper } from '../../../presentation/helpers/SocketIoHelper'
+import { GetConfigurationRepository } from '../../protocols/configuration/get-configuration-repository'
+import { FindConversationByIdRepository } from '../../protocols/conversation/find-conversation-by-id'
+import { SendMessageRepository } from '../../protocols/message/send-message-repository'
 
 export class SendMessageTypeReply implements ISendMessageTypeReply {
   constructor(
@@ -15,23 +15,22 @@ export class SendMessageTypeReply implements ISendMessageTypeReply {
     const configuration = await this.configRepository.getConfiguration()
 
     if (!configuration) {
-      throw new Error("Configuration not found")
+      throw new Error('Configuration not found')
     }
 
     const conversation = await this.conversationRepository.findConversationById({ id: request.conversationId })
 
     if (!conversation) {
-      throw new Error("Conversation not found")
+      throw new Error('Conversation not found')
     }
 
     const content =
-      "🔔 *Mensagem Automática*\n" +
-      "No momento, este atendimento processa apenas mensagens de texto. Por favor, envie sua mensagem em formato de texto."
+      '🔔 *Mensagem Automática*\n' + 'No momento, este atendimento não consegue interpretar este formato. Por favor, envie sua mensagem em texto ou áudio.'
     const autoMessage = await this.messageRepository.sendMessage(
       {
         contactId: conversation.contactId,
         conversationId: conversation.id,
-        sender: "automatic-message-type-reply",
+        sender: 'automatic-message-type-reply',
         to: conversation.contact.phoneNumber,
         content,
       },
@@ -42,7 +41,7 @@ export class SendMessageTypeReply implements ISendMessageTypeReply {
       },
     )
     if (!autoMessage) {
-      throw new Error("Failed to save Automatic message to database")
+      throw new Error('Failed to save Automatic message to database')
     }
 
     const message = new Message(
@@ -59,6 +58,6 @@ export class SendMessageTypeReply implements ISendMessageTypeReply {
       autoMessage.updatedAt,
     )
 
-    SocketIoHelper.instance.io.emit("new-message", message)
+    SocketIoHelper.instance.io.emit('new-message', message)
   }
 }
