@@ -3,8 +3,9 @@ import { ConversationHasAIMessageRepository } from "../../../../data/protocols/m
 import { CreateMessageRepository } from "../../../../data/protocols/message/create-message-repository"
 import { FindContactMessagesRepository } from "../../../../data/protocols/message/find-contact-messages-repository"
 import { FindConversationMessagesRepository } from "../../../../data/protocols/message/find-conversation-messages-repository"
-import { GetConversationTextMessagesRepository } from "../../../../data/protocols/message/get-conversation-text-messages-repository"
+import { GetConversationHistoryRepository } from "../../../../data/protocols/message/get-conversation-history-repository"
 import { SendMessageRepository } from "../../../../data/protocols/message/send-message-repository"
+import { UpdateMessageTranscriptionRepository } from "../../../../data/protocols/message/update-message-transcription-repository"
 import { SequelizeHelper } from "../helpers/sequelize-helper"
 import { WhatsappClient } from "../helpers/whatsapp-client"
 
@@ -15,18 +16,23 @@ export class MessageRepository
     FindContactMessagesRepository,
     FindConversationMessagesRepository,
     ConversationHasAIMessageRepository,
-    GetConversationTextMessagesRepository
+    GetConversationHistoryRepository,
+    UpdateMessageTranscriptionRepository
 {
   constructor(private readonly sequelize = SequelizeHelper.instance.sequelize) {}
 
-  async getConversationTextMessages(
-    request: GetConversationTextMessagesRepository.Request,
+  async getConversationHistory(
+    request: GetConversationHistoryRepository.Request,
     transaction?: Transaction,
-  ): Promise<GetConversationTextMessagesRepository.Response> {
+  ): Promise<GetConversationHistoryRepository.Response> {
     const sql = `select
       id,
       content,
+      transcription,
+      "transcriptionStatus",
       type,
+      "mediaId",
+      "mediaMimeType",
       "from",
       "contactId",
       "adminId",
@@ -36,16 +42,31 @@ export class MessageRepository
       "createdAt",
       "updatedAt"
     from "Messages"
-    where "conversationId" = :conversationId and type = 'text'
+    where "conversationId" = :conversationId
+      and type in ('text', 'audio')
     ORDER BY "sentAt" DESC, "id" DESC`
 
-    return await this.sequelize.query<FindConversationMessagesRepository.Response[0]>(sql, {
+    return await this.sequelize.query<GetConversationHistoryRepository.Response[0]>(sql, {
       replacements: {
         conversationId: request.conversationId,
       },
       type: QueryTypes.SELECT,
       transaction,
     })
+  }
+
+  async updateMessageTranscription(
+    { id, transcription, transcriptionStatus }: UpdateMessageTranscriptionRepository.Request,
+    transaction?: Transaction,
+  ): Promise<void> {
+    await this.sequelize.query(
+      'update "Messages" set transcription = :transcription, "transcriptionStatus" = :transcriptionStatus, "updatedAt" = NOW() where id = :id',
+      {
+        replacements: { id, transcription: transcription ?? null, transcriptionStatus },
+        type: QueryTypes.UPDATE,
+        transaction,
+      },
+    )
   }
 
   async conversationHasAIMessage(request: ConversationHasAIMessageRepository.Request): Promise<ConversationHasAIMessageRepository.Response> {
@@ -64,6 +85,11 @@ export class MessageRepository
       `select
           id,
           content,
+          transcription,
+          "transcriptionStatus",
+          "mediaUrl",
+          "mediaId",
+          "mediaMimeType",
           type,
           "from",
           "contactId",
@@ -101,6 +127,11 @@ export class MessageRepository
     const sql = `select
       id,
       content,
+      transcription,
+      "transcriptionStatus",
+      "mediaUrl",
+      "mediaId",
+      "mediaMimeType",
       type,
       "from",
       "contactId",
@@ -150,15 +181,20 @@ export class MessageRepository
   }
 
   async createMessage(
-    { id, content, type, adminId, from, contactId, conversationId, sender, sentAt }: CreateMessageRepository.Request,
+    { id, content, transcription, transcriptionStatus, mediaUrl, mediaId, mediaMimeType, type, adminId, from, contactId, conversationId, sender, sentAt }: CreateMessageRepository.Request,
     transaction?: Transaction,
   ): Promise<CreateMessageRepository.Response | null> {
     return await this.sequelize.query<CreateMessageRepository.Response>(
-      'insert into "Messages" (id, content, type, "adminId", "from", "contactId", "conversationId", sender, "sentAt") values (:id, :content, :type, :adminId, :from, :contactId, :conversationId, :sender, :sentAt) returning *',
+      'insert into "Messages" (id, content, transcription, "transcriptionStatus", "mediaUrl", "mediaId", "mediaMimeType", type, "adminId", "from", "contactId", "conversationId", sender, "sentAt") values (:id, :content, :transcription, :transcriptionStatus, :mediaUrl, :mediaId, :mediaMimeType, :type, :adminId, :from, :contactId, :conversationId, :sender, :sentAt) returning *',
       {
         replacements: {
           id,
           content,
+          transcription: transcription ?? null,
+          transcriptionStatus: transcriptionStatus ?? null,
+          mediaUrl: mediaUrl ?? null,
+          mediaId: mediaId ?? null,
+          mediaMimeType: mediaMimeType ?? null,
           type,
           ...(adminId ? { adminId } : { adminId: null }),
           from,

@@ -12,6 +12,26 @@ export = {
         type: DataTypes.TEXT,
         allowNull: false,
       },
+      transcription: {
+        type: DataTypes.TEXT,
+        allowNull: true,
+      },
+      transcriptionStatus: {
+        type: DataTypes.STRING,
+        allowNull: true,
+      },
+      mediaUrl: {
+        type: DataTypes.TEXT,
+        allowNull: true,
+      },
+      mediaId: {
+        type: DataTypes.STRING,
+        allowNull: true,
+      },
+      mediaMimeType: {
+        type: DataTypes.STRING,
+        allowNull: true,
+      },
       type: {
         type: DataTypes.STRING,
         allowNull: false,

@@ -20,6 +20,11 @@ export class GetMessages implements IGetMessages {
             message.sentAt,
             message.createdAt,
             message.updatedAt,
+            message.transcription,
+            message.transcriptionStatus,
+            message.mediaUrl,
+            message.mediaId,
+            message.mediaMimeType,
           ),
       )
       .reverse()

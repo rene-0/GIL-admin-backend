@@ -1,4 +1,5 @@
 import { Transaction } from "sequelize"
+import { AudioTranscriptionStatus } from "../../../domain/constants/audio-transcription"
 
 export interface FindConversationMessagesRepository {
   findConversationMessages(
@@ -17,6 +18,11 @@ export namespace FindConversationMessagesRepository {
   export type Response = Array<{
     id: string
     content: string
+    transcription: string | null
+    transcriptionStatus: AudioTranscriptionStatus | null
+    mediaUrl: string | null
+    mediaId: string | null
+    mediaMimeType: string | null
     type: string
     from: string
     contactId: string

@@ -4,13 +4,19 @@ export class Message {
     private readonly _content: string,
     private readonly _type: string,
     private readonly _from: string,
-    private readonly _sender: "agent" | "customer" | "ai" | "automatic-schedule-reply" | "automatic-message-type-reply",
+    // Maybe categorizer the automatic messages in a better way. Instead of using 'sender'
+    private readonly _sender: 'agent' | 'customer' | 'ai' | 'automatic-schedule-reply' | 'automatic-message-type-reply' | 'automatic-unintelligible-audio-reply',
     private readonly _adminId: string | null,
     private readonly _contactId: string,
     private readonly _conversationId: string,
     private readonly _sentAt: string,
     private readonly _createdAt: string,
     private readonly _updatedAt: string,
+    private readonly _transcription: string | null = null,
+    private readonly _transcriptionStatus: 'pending' | 'completed' | 'unintelligible' | 'failed' | null = null,
+    private readonly _mediaUrl: string | null = null,
+    private readonly _mediaId: string | null = null,
+    private readonly _mediaMimeType: string | null = null,
   ) {}
 
   get id() {
@@ -57,6 +63,26 @@ export class Message {
     return this._updatedAt
   }
 
+  get transcription() {
+    return this._transcription
+  }
+
+  get transcriptionStatus() {
+    return this._transcriptionStatus
+  }
+
+  get mediaUrl() {
+    return this._mediaUrl
+  }
+
+  get mediaId() {
+    return this._mediaId
+  }
+
+  get mediaMimeType() {
+    return this._mediaMimeType
+  }
+
   toJson() {
     return {
       id: this.id,
@@ -70,6 +96,11 @@ export class Message {
       sentAt: this.sentAt,
       createdAt: this.createdAt,
       updatedAt: this.updatedAt,
+      transcription: this.transcription,
+      transcriptionStatus: this.transcriptionStatus,
+      mediaUrl: this.mediaUrl,
+      mediaId: this.mediaId,
+      mediaMimeType: this.mediaMimeType,
     }
   }
 
