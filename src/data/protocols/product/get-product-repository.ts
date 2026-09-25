@@ -20,6 +20,7 @@ export namespace GetProductRepository {
     id: string
     name: Product["name"]
     price: Product["price"]
+    active: boolean
     ingredient: Ingredient
     createdAt: string
     updatedAt: string
@@ -30,6 +31,7 @@ export namespace GetProductRepository {
         id: string
         name: Product["name"]
         price: Product["price"]
+        active: boolean
         ingredients: Ingredient[]
         createdAt: string
         updatedAt: string

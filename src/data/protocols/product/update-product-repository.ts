@@ -7,6 +7,7 @@ export namespace UpdateProductRepository {
     id: string
     name?: string
     price?: number
+    active?: boolean
     ingredientIds?: string[]
   }
 
@@ -14,6 +15,7 @@ export namespace UpdateProductRepository {
     id: string
     name: string
     price: number
+    active: boolean
     createdAt: string
     updatedAt: string
   } | null

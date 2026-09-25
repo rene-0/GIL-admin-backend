@@ -68,6 +68,7 @@ export class UpdateOrder implements IUpdateOrder {
               ),
               orderProduct.product.createdAt,
               orderProduct.product.updatedAt,
+              orderProduct.product.active,
             ),
             orderProduct.quantity,
             orderProduct.paidPrice,

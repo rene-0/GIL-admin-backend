@@ -17,7 +17,8 @@ export class GetProduct implements IGetProduct {
       price,
       product.ingredients.map((ingredient) => new Ingredient(ingredient.id, ingredient.name, ingredient.createdAt, ingredient.updatedAt)),
       createdAt,
-      updatedAt
+      updatedAt,
+      product.active,
     )
   }
 }

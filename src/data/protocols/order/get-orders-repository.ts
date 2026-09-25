@@ -100,6 +100,7 @@ export namespace GetOrdersRepository {
     id: string
     name: string
     price: number
+    active: boolean
     ingredients: OrderIngredient[]
     createdAt: string
     updatedAt: string
