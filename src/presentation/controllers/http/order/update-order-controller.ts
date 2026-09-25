@@ -10,11 +10,12 @@ export class UpdateOrderController implements HttpController {
 
   async handle(request: UpdateOrderController.HttpRequest): Promise<HttpResponse<UpdateOrderController.Response>> {
     const { id } = request.params
-    const { status, products, address, paymentType, deliveryType } = request.body
+    const { status, contactId, products, address, paymentType, deliveryType } = request.body
 
     const order = await this.updateOrder.updateOrder({
       orderId: id,
       status,
+      contactId,
       products,
       address,
       paymentType,
@@ -34,6 +35,7 @@ export namespace UpdateOrderController {
 
   type Body = {
     status?: Order['status']
+    contactId?: string
     products?: Product[]
     paymentType?: string
     address?: string | null
