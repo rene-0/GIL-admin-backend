@@ -1,11 +1,11 @@
-import { QueryTypes } from "sequelize"
-import { CreateOpeningHourRepository } from "../../../../data/protocols/opening-hour/create-opening-hour-repository"
-import { DeleteOpeningHourRepository } from "../../../../data/protocols/opening-hour/delete-opening-hour-repository"
-import { FindOpeningHourByIdRepository } from "../../../../data/protocols/opening-hour/find-opening-hour-by-id-repository copy"
-import { FindOpeningHourByNameRepository } from "../../../../data/protocols/opening-hour/find-opening-hour-by-name-repository"
-import { GetOpeningHoursRepository } from "../../../../data/protocols/opening-hour/get-opening-hours-repository"
-import { UpdateOpeningHourRepository } from "../../../../data/protocols/opening-hour/update-opening-hour-repository"
-import { SequelizeHelper } from "../helpers/sequelize-helper"
+import { QueryTypes } from 'sequelize'
+import { CreateOpeningHourRepository } from '../../../../data/protocols/opening-hour/create-opening-hour-repository'
+import { DeleteOpeningHourRepository } from '../../../../data/protocols/opening-hour/delete-opening-hour-repository'
+import { FindOpeningHourByIdRepository } from '../../../../data/protocols/opening-hour/find-opening-hour-by-id-repository copy'
+import { FindOpeningHourByNameRepository } from '../../../../data/protocols/opening-hour/find-opening-hour-by-name-repository'
+import { GetOpeningHoursRepository } from '../../../../data/protocols/opening-hour/get-opening-hours-repository'
+import { UpdateOpeningHourRepository } from '../../../../data/protocols/opening-hour/update-opening-hour-repository'
+import { SequelizeHelper } from '../helpers/sequelize-helper'
 
 export class OpeningHourRepository
   implements
@@ -126,7 +126,7 @@ export class OpeningHourRepository
         op."updatedAt" as "period.updatedAt"
       from "OpeningHours" oh
       inner join "OpeningPeriods" op on oh.id = op."openingHourId"
-      order by oh.id
+      order by oh.id, op.start
     `,
       {
         type: QueryTypes.SELECT,

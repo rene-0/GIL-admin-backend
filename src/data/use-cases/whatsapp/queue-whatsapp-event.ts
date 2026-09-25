@@ -31,7 +31,7 @@ export class QueueWhatsappEvent implements IQueueWhatsappEvent {
       if (messages.length > 1) {
         console.warn(new ApplicationError(
           'MULTIPLE_WHATSAPP_MESSAGES',
-          'The WhatsApp webhook contains more than one message.',
+          'O webhook do WhatsApp contém mais de uma mensagem.',
           { parameters: { eventId: event.id, messageCount: messages.length } },
         ))
       }

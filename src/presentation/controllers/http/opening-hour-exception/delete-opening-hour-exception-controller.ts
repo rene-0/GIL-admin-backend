@@ -14,7 +14,7 @@ export class DeleteOpeningHourExceptionController implements HttpController {
 
     const deleted = await this.deleteOpeningHourException.deleteOpeningHourException({ id: Number(id) })
     if (!deleted) {
-      throw new ApplicationError('OPENING_HOUR_EXCEPTION_NOT_FOUND', 'The opening hour exception does not exist.')
+      throw new ApplicationError('OPENING_HOUR_EXCEPTION_NOT_FOUND', 'A exceção de horário não existe.')
     }
 
     return ok({ deleted: true })

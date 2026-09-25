@@ -21,7 +21,7 @@ export class UpdateOpeningHourExceptionController implements HttpController {
     })
 
     if (!openingHourException) {
-      throw new ApplicationError('OPENING_HOUR_EXCEPTION_NOT_FOUND', 'The opening hour exception does not exist.')
+      throw new ApplicationError('OPENING_HOUR_EXCEPTION_NOT_FOUND', 'A exceção de horário não existe.')
     }
 
     return ok(openingHourException.toJson())

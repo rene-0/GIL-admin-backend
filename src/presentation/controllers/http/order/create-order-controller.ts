@@ -34,7 +34,7 @@ export class CreateOrderController implements HttpController {
     })
 
     if (!order) {
-      throw new ApplicationError('ORDER_CANNOT_BE_CREATED', 'The order could not be created.')
+      throw new ApplicationError('ORDER_CANNOT_BE_CREATED', 'Não foi possível criar o pedido.')
     }
 
     return ok(order?.toJson())

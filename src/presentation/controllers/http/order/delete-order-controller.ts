@@ -12,7 +12,7 @@ export class DeleteOrderController implements HttpController {
 
     const deleted = await this.deleteOrder.deleteOrder({ id })
     if (!deleted) {
-      throw new ApplicationError('ORDER_NOT_FOUND', 'The order does not exist.')
+      throw new ApplicationError('ORDER_NOT_FOUND', 'O pedido não existe.')
     }
 
     return ok({ deleted: true })

@@ -14,14 +14,14 @@ export class GetMediaController implements HttpController {
   async handle(request: GetMediaController.HttpRequest): Promise<HttpResponse<GetMediaController.Response>> {
     const configuration = await this.getConfiguration.getConfiguration()
     if (!configuration) {
-      throw new ApplicationError('CONFIGURATION_NOT_FOUND', 'The configuration does not exist.')
+      throw new ApplicationError('CONFIGURATION_NOT_FOUND', 'A configuração não existe.')
     }
 
     const { mediaId } = request.params
     const whatsappKey = configuration.configuration.whatsappKey
     const whatsappPhoneId = configuration.configuration.whatsappPhoneId
     if (!whatsappKey || !whatsappPhoneId) {
-      throw new ApplicationError('WHATSAPP_CONFIGURATION_NOT_FOUND', 'The WhatsApp configuration is incomplete.')
+      throw new ApplicationError('WHATSAPP_CONFIGURATION_NOT_FOUND', 'A configuração do WhatsApp está incompleta.')
     }
     const media = await this.getMedia.getMessages({ whatsappKey, whatsappPhoneId, mediaId })
 

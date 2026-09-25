@@ -17,16 +17,14 @@ export class UpdateOrder implements IUpdateOrder {
     readonly getOrderRepository: GetOrderRepository,
     readonly getConfigurationRepository: GetConfigurationRepository,
   ) {}
-  async updateOrder(
-    request: IUpdateOrder.Request,
-  ): Promise<IUpdateOrder.Response> {
-    const configuration = request.deliveryType
-      ? await this.getConfigurationRepository.getConfiguration()
-      : null
-    const deliveryFee =
-      request.deliveryType === 'delivery'
-        ? (configuration?.config?.deliveryFee ?? null)
-        : null
+  async updateOrder(request: IUpdateOrder.Request): Promise<IUpdateOrder.Response> {
+    let deliveryFee: number | null | undefined
+    if (request.deliveryType === 'delivery') {
+      const configuration = await this.getConfigurationRepository.getConfiguration()
+      deliveryFee = configuration?.config?.deliveryFee ?? null
+    } else if (request.deliveryType === 'takeout') {
+      deliveryFee = null
+    }
 
     const updatedOrderId = await this.updateOrderRepository.updateOrder({
       ...request,
@@ -57,15 +55,7 @@ export class UpdateOrder implements IUpdateOrder {
               orderProduct.product.id,
               orderProduct.product.name,
               orderProduct.product.price,
-              orderProduct.product.ingredients.map(
-                (ingredient) =>
-                  new Ingredient(
-                    ingredient.id,
-                    ingredient.name,
-                    ingredient.createdAt,
-                    ingredient.updatedAt,
-                  ),
-              ),
+              orderProduct.product.ingredients.map((ingredient) => new Ingredient(ingredient.id, ingredient.name, ingredient.createdAt, ingredient.updatedAt)),
               orderProduct.product.createdAt,
               orderProduct.product.updatedAt,
               orderProduct.product.active,
@@ -83,26 +73,9 @@ export class UpdateOrder implements IUpdateOrder {
       order.deliveryType,
       order.deliveryFee,
       order?.user?.id
-        ? new User(
-            order.user.id,
-            order.user.name,
-            order.user.email,
-            '',
-            order.user.phoneNumber,
-            order.user.createdAt,
-            order.user.updatedAt,
-          )
+        ? new User(order.user.id, order.user.name, order.user.email, '', order.user.phoneNumber, order.user.createdAt, order.user.updatedAt)
         : undefined,
-      order?.admin?.id
-        ? new Admin(
-            order.admin.id,
-            order.admin.name,
-            order.admin.email,
-            '',
-            order.admin.createdAt,
-            order.admin.updatedAt,
-          )
-        : undefined,
+      order?.admin?.id ? new Admin(order.admin.id, order.admin.name, order.admin.email, '', order.admin.createdAt, order.admin.updatedAt) : undefined,
       order?.contact?.id
         ? new Contact(
             order.contact.id,

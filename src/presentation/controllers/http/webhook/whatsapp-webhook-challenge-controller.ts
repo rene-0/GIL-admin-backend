@@ -9,6 +9,6 @@ export class WhatsappWebhookChallengeController implements HttpController {
       console.log('WEBHOOK VERIFIED')
       return { statusCode: 200, body: challenge }
     }
-    throw new ApplicationError('FORBIDDEN', 'The WhatsApp webhook verification token is invalid.')
+    throw new ApplicationError('FORBIDDEN', 'O token de verificação do webhook do WhatsApp é inválido.')
   }
 }

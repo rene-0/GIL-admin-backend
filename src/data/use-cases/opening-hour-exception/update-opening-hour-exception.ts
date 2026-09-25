@@ -11,7 +11,7 @@ export class UpdateOpeningHourException implements IUpdateOpeningHourException {
   async updateOpeningHourException(request: IUpdateOpeningHourException.Request): Promise<IUpdateOpeningHourException.Response> {
     const updateResult = await this.openingHourExceptionRepository.updateOpeningHourException(request)
     if (!updateResult) {
-      throw new ApplicationError('OPENING_HOUR_EXCEPTION_NOT_FOUND', 'The opening hour exception to update does not exist.')
+      throw new ApplicationError('OPENING_HOUR_EXCEPTION_NOT_FOUND', 'A exceção de horário que seria atualizada não existe.')
     }
 
     const exception = await this.openingHourExceptionRepository.findOpeningHourExceptionById(request.id)

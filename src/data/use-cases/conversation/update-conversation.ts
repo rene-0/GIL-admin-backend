@@ -13,7 +13,7 @@ export class UpdateConversation implements IUpdateConversation {
   async updateConversation(request: IUpdateConversation.Request): Promise<IUpdateConversation.Response> {
     const updatedConversation = await this.updateConversationRepository.updateConversation(request)
     if (!updatedConversation) {
-      throw new ApplicationError('CONVERSATION_NOT_FOUND', 'The conversation to update does not exist.')
+      throw new ApplicationError('CONVERSATION_NOT_FOUND', 'A conversa que seria atualizada não existe.')
     }
     const conversation = await this.updateConversationRepository.findConversationById({ id: updatedConversation.id })
     if (!conversation) {

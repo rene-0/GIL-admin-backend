@@ -14,7 +14,7 @@ export class CreateProduct implements ICreateProduct {
   async createProduct(request: ICreateProduct.Request): Promise<ICreateProduct.Response> {
     const duplicateId = request.ingredientIds.find((id, index) => request.ingredientIds.indexOf(id) !== index)
     if (duplicateId !== undefined) {
-      throw new ApplicationError('DUPLICATE_PRODUCT_INGREDIENT', 'An ingredient occurs more than once in a product.', {
+      throw new ApplicationError('DUPLICATE_PRODUCT_INGREDIENT', 'Um ingrediente aparece mais de uma vez no produto.', {
         parameters: { ingredientId: duplicateId, productName: request.name },
         issues: [{ code: 'DUPLICATE_VALUE', path: 'ingredientIds', parameters: { ingredientId: duplicateId } }],
       })

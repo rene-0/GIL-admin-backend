@@ -12,7 +12,7 @@ export class DeleteProductController implements HttpController {
 
     const deleted = await this.deleteProduct.deleteProduct({ id })
     if (!deleted) {
-      throw new ApplicationError('PRODUCT_NOT_FOUND', 'The product does not exist.')
+      throw new ApplicationError('PRODUCT_NOT_FOUND', 'O produto não existe.')
     }
 
     return ok({ deleted: true })

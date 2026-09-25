@@ -11,13 +11,13 @@ export class RefreshTokenController implements HttpController {
     const refreshToken = request.cookies?.refreshToken
 
     if (!refreshToken) {
-      throw new ApplicationError('AUTHENTICATION_REQUIRED', 'The refresh token is missing.')
+      throw new ApplicationError('AUTHENTICATION_REQUIRED', 'O token de renovação não foi informado.')
     }
 
     const auth = await this.refreshToken.refreshToken({ refreshToken })
 
     if (!auth) {
-      throw new ApplicationError('INVALID_REFRESH_TOKEN', 'The refresh token is invalid.')
+      throw new ApplicationError('INVALID_REFRESH_TOKEN', 'O token de renovação é inválido.')
     }
 
     return ok(auth)
