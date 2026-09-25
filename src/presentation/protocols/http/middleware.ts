@@ -1,5 +1,3 @@
-import { HttpResponse } from './http'
-
-export interface Middleware {
-  handle: (httpRequest: any) => Promise<HttpResponse<any>>
+export interface Middleware<T = unknown> {
+  handle: (httpRequest: any) => Promise<T>
 }

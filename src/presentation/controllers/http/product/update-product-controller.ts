@@ -1,40 +1,27 @@
-import { Request } from "express"
-import { IUpdateProduct } from "../../../../domain/use-cases/product/update-product"
-import { badRequest, notFound, ok, serverError } from "../../../helpers/http-helper"
-import { HttpResponse } from "../../../protocols/http/http"
-import { HttpController } from "../../../protocols/http/http-controller"
-import { ISchemaValidator } from "../../../validation/schema-validator"
+import { ApplicationError } from '../../../../domain/errors/application-error'
+import { IUpdateProduct } from '../../../../domain/use-cases/product/update-product'
+import { ok } from '../../../helpers/http-response'
+import { HttpRequest, HttpResponse } from '../../../protocols/http/http'
+import { HttpController } from '../../../protocols/http/http-controller'
 
 export class UpdateProductController implements HttpController {
-  constructor(
-    private readonly updateProduct: IUpdateProduct,
-    private readonly validator: ISchemaValidator,
-  ) {}
+  constructor(private readonly updateProduct: IUpdateProduct) {}
 
-  async handle(request: UpdateProductController.HttpRequest): Promise<HttpResponse<UpdateProductController.Response>> {
-    try {
-      const { id } = request.params
-      const { name, price, ingredientIds } = request.body
+  async handle(request: UpdateProductController.Request): Promise<HttpResponse<UpdateProductController.Response>> {
+    const { id } = request.params
+    const { name, price, ingredientIds } = request.body
 
-      const { isValid, errors } = this.validator.validate({ id, name, price, ingredientIds })
-      if (!isValid) {
-        return badRequest(errors)
-      }
-
-      const product = await this.updateProduct.updateProduct({ id, name, price, ingredientIds })
-      if (!product) {
-        return notFound("Produto não encontrado.")
-      }
-
-      return ok(product.toJson())
-    } catch (error) {
-      return serverError(error)
+    const product = await this.updateProduct.updateProduct({ id, name, price, ingredientIds })
+    if (!product) {
+      throw new ApplicationError('PRODUCT_NOT_FOUND', 'O produto não existe.')
     }
+
+    return ok(product.toJson())
   }
 }
 
 export namespace UpdateProductController {
-  export type HttpRequest = Request<{ id: string }, any, Body>
+  export type Request = HttpRequest<{ id: string }, any, Body>
 
   type Body = {
     name?: string

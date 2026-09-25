@@ -1,5 +1,6 @@
 import crypto from "crypto"
 import stringify from "fast-json-stable-stringify"
+import { ApplicationError } from "../../../domain/errors/application-error"
 import { IQueueWhatsappEvent } from "../../../domain/use-cases/whatsapp/queue-whatsapp-event"
 import { bullMQManager } from "../../../infrastructure/db/postgres/helpers/bullmq"
 import { CreateWebhookEventRepository } from "../../protocols/whatsapp/create-webhook-event"
@@ -27,10 +28,16 @@ export class QueueWhatsappEvent implements IQueueWhatsappEvent {
         return true
       }
 
-      messages.forEach((message) => {
-        bullMQManager.publish("whatsapp-messages", "write-contact-message", {
-          eventId: event.id,
-        })
+      if (messages.length > 1) {
+        console.warn(new ApplicationError(
+          'MULTIPLE_WHATSAPP_MESSAGES',
+          'O webhook do WhatsApp contém mais de uma mensagem.',
+          { parameters: { eventId: event.id, messageCount: messages.length } },
+        ))
+      }
+
+      await bullMQManager.publish("whatsapp-messages", "write-contact-message", {
+        eventId: event.id,
       })
 
       return true

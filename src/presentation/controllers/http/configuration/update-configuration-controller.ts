@@ -1,43 +1,25 @@
-import { Request } from "express"
 import { IUpdateConfiguration } from "../../../../domain/use-cases/configuration/update-configuration"
-import { badRequest, ok, serverError } from "../../../helpers/http-helper"
-import { HttpResponse } from "../../../protocols/http/http"
+import { ok } from "../../../helpers/http-response"
+import { HttpRequest as Request, HttpResponse } from "../../../protocols/http/http"
 import { HttpController } from "../../../protocols/http/http-controller"
-import { ISchemaValidator } from "../../../validation/schema-validator"
 
 export class UpdateConfigurationController implements HttpController {
   constructor(
     private readonly updateConfiguration: IUpdateConfiguration,
-    private readonly validator: ISchemaValidator,
   ) {}
 
   async handle(request: UpdateConfigurationController.HttpRequest): Promise<HttpResponse<UpdateConfigurationController.Response>> {
-    try {
-      const { deliveryFee, geminiApiKey, restaurantName, storeStatus, whatsappKey, whatsappPhoneId } = request.body
-      const { isValid, errors } = this.validator.validate({
-        deliveryFee,
-        geminiApiKey,
-        restaurantName,
-        storeStatus,
-        whatsappKey,
-        whatsappPhoneId,
-      })
-      if (!isValid) {
-        return badRequest(errors)
-      }
+    const { deliveryFee, geminiApiKey, restaurantName, storeStatus, whatsappKey, whatsappPhoneId } = request.body
 
-      const config = await this.updateConfiguration.updateConfiguration({
-        deliveryFee,
-        geminiApiKey,
-        restaurantName,
-        storeStatus,
-        whatsappKey,
-        whatsappPhoneId,
-      })
-      return ok(config.toJson())
-    } catch (error) {
-      return serverError(error)
-    }
+    const config = await this.updateConfiguration.updateConfiguration({
+      deliveryFee,
+      geminiApiKey,
+      restaurantName,
+      storeStatus,
+      whatsappKey,
+      whatsappPhoneId,
+    })
+    return ok(config.toJson())
   }
 }
 

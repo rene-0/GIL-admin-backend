@@ -1,34 +1,21 @@
-import { Request } from "express"
-import { IDeleteProduct } from "../../../../domain/use-cases/product/delete-product"
-import { badRequest, notFound, ok, serverError } from "../../../helpers/http-helper"
-import { HttpResponse } from "../../../protocols/http/http"
-import { HttpController } from "../../../protocols/http/http-controller"
-import { ISchemaValidator } from "../../../validation/schema-validator"
+import { ApplicationError } from '../../../../domain/errors/application-error'
+import { IDeleteProduct } from '../../../../domain/use-cases/product/delete-product'
+import { ok } from '../../../helpers/http-response'
+import { HttpResponse, HttpRequest as Request } from '../../../protocols/http/http'
+import { HttpController } from '../../../protocols/http/http-controller'
 
 export class DeleteProductController implements HttpController {
-  constructor(
-    private readonly deleteProduct: IDeleteProduct,
-    private readonly validator: ISchemaValidator,
-  ) {}
+  constructor(private readonly deleteProduct: IDeleteProduct) {}
 
   async handle(request: DeleteProductController.HttpRequest): Promise<HttpResponse<DeleteProductController.Response>> {
-    try {
-      const { id } = request.params
+    const { id } = request.params
 
-      const { isValid, errors } = this.validator.validate(request.params)
-      if (!isValid) {
-        return badRequest(errors)
-      }
-
-      const deleted = await this.deleteProduct.deleteProduct({ id })
-      if (!deleted) {
-        return notFound("Produto não encontrado.")
-      }
-
-      return ok({ deleted: true })
-    } catch (error) {
-      return serverError(error)
+    const deleted = await this.deleteProduct.deleteProduct({ id })
+    if (!deleted) {
+      throw new ApplicationError('PRODUCT_NOT_FOUND', 'O produto não existe.')
     }
+
+    return ok({ deleted: true })
   }
 }
 

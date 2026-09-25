@@ -1,16 +1,21 @@
-import { Router } from "express"
-import { adaptRoute } from "../adapters/express/express-route-adapters"
-import { makeCreateIngredientController } from "../factories/controllers/http/ingredient/create-ingredient-controller-factory"
-import { makeGetIngredientsController } from "../factories/controllers/http/ingredient/get-ingredients-controller-factory"
-import { makeGetIngredientController } from "../factories/controllers/http/ingredient/get-ingredient-controller-factory"
-import { makeUpdateIngredientController } from "../factories/controllers/http/ingredient/update-ingredient-controller-factory"
-import { makeDeleteIngredientController } from "../factories/controllers/http/ingredient/delete-ingredient-controller-factory"
-import { isAuth } from "../middlewares/http/authentication/auth-middleware"
+import { Router } from 'express'
+import { composeIngredientContext } from '../composition/ingredient-context'
+import { adaptRoute } from '../adapters/express/express-route-adapters'
+import { isAuth } from '../middlewares/http/authentication/auth-middleware'
+import { validate } from '../middlewares/http/validation/validation-middleware'
+import { getIngredientsSchema } from '../../presentation/validation/schemas/get-ingredients-schema'
+import { idSchema } from '../../presentation/validation/schemas/common/id-schema'
+import { createIngredientSchema, updateIngredientSchema } from '../../presentation/validation/schemas/ingredient-schema'
+import { RouteModule } from './route-module'
 
-export default (router: Router): void => {
-  router.post("/ingredients", isAuth, adaptRoute(makeCreateIngredientController()))
-  router.get("/ingredients", isAuth, adaptRoute(makeGetIngredientsController()))
-  router.get("/ingredients/:id", isAuth, adaptRoute(makeGetIngredientController()))
-  router.put("/ingredients/:id", isAuth, adaptRoute(makeUpdateIngredientController()))
-  router.delete("/ingredients/:id", isAuth, adaptRoute(makeDeleteIngredientController()))
+export default (): RouteModule => {
+  const router = Router()
+  const controllers = composeIngredientContext()
+  router.use(isAuth)
+  router.post('/', validate(createIngredientSchema), adaptRoute(controllers.create))
+  router.get('/', validate(getIngredientsSchema, 'query'), adaptRoute(controllers.list))
+  router.get('/:id', validate(idSchema, 'params'), adaptRoute(controllers.get))
+  router.put('/:id', validate(idSchema, 'params'), validate(updateIngredientSchema), adaptRoute(controllers.update))
+  router.delete('/:id', validate(idSchema, 'params'), adaptRoute(controllers.delete))
+  return { path: '/ingredients', router }
 }

@@ -11,7 +11,7 @@ import { SocketIoHelper } from "../presentation/helpers/SocketIoHelper"
 const port = process.env.SERVER_PORT
 SequelizeHelper.connect()
   .then(async () => {
-    const app = (await import("./config/express/app")).default
+    const app = await (await import("./config/express/app")).default()
     const httpServer = http.createServer(app)
     SocketIoHelper.createInstance(httpServer)
     ;(await import("./config/web-socket/config")).default(SocketIoHelper.instance.io)

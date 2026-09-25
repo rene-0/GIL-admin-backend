@@ -1,34 +1,26 @@
-import { Request, Response } from "express"
 import { User } from "../../../../domain/models/entities/User"
+import { ApplicationError } from "../../../../domain/errors/application-error"
 import { IRefreshToken } from "../../../../domain/use-cases/authentication/refresh-token"
-import { forbidden, ok, serverError, unauthorized } from "../../../helpers/http-helper"
-import { HttpResponse } from "../../../protocols/http/http"
+import { ok } from "../../../helpers/http-response"
+import { HttpRequest as Request, HttpResponse } from "../../../protocols/http/http"
 import { HttpController } from "../../../protocols/http/http-controller"
 
 export class RefreshTokenController implements HttpController {
-  constructor(
-    private readonly request: Request,
-    private readonly response: Response,
-    private readonly refreshToken: IRefreshToken,
-  ) {}
-  async handle(): Promise<HttpResponse<any>> {
-    try {
-      const refreshToken = this.request.cookies?.refreshToken
+  constructor(private readonly refreshToken: IRefreshToken) {}
+  async handle(request: Request): Promise<HttpResponse<any>> {
+    const refreshToken = request.cookies?.refreshToken
 
-      if (!refreshToken) {
-        return unauthorized(new Error("Refresh token is missing"))
-      }
-
-      const auth = await this.refreshToken.refreshToken({ refreshToken })
-
-      if (!auth) {
-        return forbidden(new Error("Invalid refresh token"))
-      }
-
-      return ok(auth)
-    } catch (error) {
-      return serverError(error)
+    if (!refreshToken) {
+      throw new ApplicationError('AUTHENTICATION_REQUIRED', 'O token de renovação não foi informado.')
     }
+
+    const auth = await this.refreshToken.refreshToken({ refreshToken })
+
+    if (!auth) {
+      throw new ApplicationError('INVALID_REFRESH_TOKEN', 'O token de renovação é inválido.')
+    }
+
+    return ok(auth)
   }
 }
 

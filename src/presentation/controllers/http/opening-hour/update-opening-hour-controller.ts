@@ -1,41 +1,26 @@
-import { Request } from "express"
 import { ICanUpdateOpeningHour } from "../../../../domain/use-cases/can/can-update-opening-hour"
+import { ApplicationError } from '../../../../domain/errors/application-error'
 import { IUpdateOpeningHour } from "../../../../domain/use-cases/opening-hour/update-opening-hour"
-import { badRequest, ok, serverError } from "../../../helpers/http-helper"
-import { HttpResponse } from "../../../protocols/http/http"
+import { ok } from "../../../helpers/http-response"
+import { HttpRequest as Request, HttpResponse } from "../../../protocols/http/http"
 import { HttpController } from "../../../protocols/http/http-controller"
-import { ISchemaValidator } from "../../../validation/schema-validator"
 
 export class UpdateOpeningHourController implements HttpController {
   constructor(
     private readonly updateOpeningHour: IUpdateOpeningHour,
     private readonly canUpdateOpeningHour: ICanUpdateOpeningHour,
-    private readonly validator: ISchemaValidator,
   ) {}
 
   async handle(request: UpdateOpeningHourController.HttpRequest): Promise<HttpResponse<UpdateOpeningHourController.Response>> {
-    try {
-      const { id } = request.params
-      const { enabled, openingPeriods } = request.body
-      const { isValid, errors } = this.validator.validate({ id, enabled, openingPeriods })
-
-      if (!isValid) {
-        return badRequest(errors)
-      }
-
-      const can = await this.canUpdateOpeningHour.canUpdateOpeningHour({ enabled, openingPeriods })
-      if (can.error) {
-        return badRequest({
-          type: can.type,
-          message: can.message,
-        })
-      }
-
-      const openingHour = await this.updateOpeningHour.updateOpeningHour({ id: Number(id), enabled, openingPeriods })
-      return ok(openingHour.toJson())
-    } catch (error) {
-      return serverError(error)
+    const { id } = request.params
+    const { enabled, openingPeriods } = request.body
+    const can = await this.canUpdateOpeningHour.canUpdateOpeningHour({ enabled, openingPeriods })
+    if (can.error) {
+      throw new ApplicationError('INVALID_OPENING_HOURS', can.message, { parameters: { type: can.type } })
     }
+
+    const openingHour = await this.updateOpeningHour.updateOpeningHour({ id: Number(id), enabled, openingPeriods })
+    return ok(openingHour.toJson())
   }
 }
 

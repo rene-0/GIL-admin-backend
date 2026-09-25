@@ -1,9 +1,9 @@
-import { Request } from 'express'
+import { ApplicationError } from '../../../../domain/errors/application-error'
 import { IGetConfiguration } from '../../../../domain/use-cases/configuration/get-configuration'
-import { ok, notFound, serverError } from '../../../helpers/http-helper'
-import { HttpResponse } from '../../../protocols/http/http'
-import { HttpController } from '../../../protocols/http/http-controller'
 import { IGetMedia } from '../../../../domain/use-cases/message/get-media'
+import { ok } from '../../../helpers/http-response'
+import { HttpResponse, HttpRequest as Request } from '../../../protocols/http/http'
+import { HttpController } from '../../../protocols/http/http-controller'
 
 export class GetMediaController implements HttpController {
   constructor(
@@ -12,28 +12,24 @@ export class GetMediaController implements HttpController {
   ) {}
 
   async handle(request: GetMediaController.HttpRequest): Promise<HttpResponse<GetMediaController.Response>> {
-    try {
-      const configuration = await this.getConfiguration.getConfiguration()
-      if (!configuration) {
-        return notFound('Configuração não encontrada.')
-      }
+    const configuration = await this.getConfiguration.getConfiguration()
+    if (!configuration) {
+      throw new ApplicationError('CONFIGURATION_NOT_FOUND', 'A configuração não existe.')
+    }
 
-      const { mediaId } = request.params
-      const whatsappKey = configuration.configuration.whatsappKey
-      const whatsappPhoneId = configuration.configuration.whatsappPhoneId
-      if (!whatsappKey || !whatsappPhoneId) {
-        return notFound('Configuração do WhatsApp não encontrada.')
-      }
-      const media = await this.getMedia.getMessages({ whatsappKey, whatsappPhoneId, mediaId })
+    const { mediaId } = request.params
+    const whatsappKey = configuration.configuration.whatsappKey
+    const whatsappPhoneId = configuration.configuration.whatsappPhoneId
+    if (!whatsappKey || !whatsappPhoneId) {
+      throw new ApplicationError('WHATSAPP_CONFIGURATION_NOT_FOUND', 'A configuração do WhatsApp está incompleta.')
+    }
+    const media = await this.getMedia.getMessages({ whatsappKey, whatsappPhoneId, mediaId })
 
-      return {
-        ...ok(media.data),
-        headers: {
-          'Content-Type': media.mimeType,
-        },
-      }
-    } catch (error) {
-      return serverError(error)
+    return {
+      ...ok(media.data),
+      headers: {
+        'Content-Type': media.mimeType,
+      },
     }
   }
 }

@@ -1,38 +1,26 @@
-import { Request } from "express"
-import { IGetOrders } from "../../../../domain/use-cases/order/get-orders"
-import { badRequest, ok, serverError } from "../../../helpers/http-helper"
-import { HttpResponse } from "../../../protocols/http/http"
-import { HttpController } from "../../../protocols/http/http-controller"
-import { ISchemaValidator } from "../../../validation/schema-validator"
+import { IGetOrders } from '../../../../domain/use-cases/order/get-orders'
+import { ok } from '../../../helpers/http-response'
+import { HttpResponse, HttpRequest as Request } from '../../../protocols/http/http'
+import { HttpController } from '../../../protocols/http/http-controller'
 
 export class GetOrdersController implements HttpController {
-  constructor(
-    private readonly getOrders: IGetOrders,
-    private readonly validator: ISchemaValidator,
-  ) {}
+  constructor(private readonly getOrders: IGetOrders) {}
 
   async handle(request: GetOrdersController.HttpRequest): Promise<HttpResponse<GetOrdersController.Response>> {
-    try {
-      const { isValid, errors, value } = this.validator.validate(request.query)
-      if (!isValid) {
-        return badRequest(errors)
-      }
+    const value = request.validated!
 
-      const { offset, limit } = value
-      const result = await this.getOrders.getOrders({ offset, limit })
+    const { offset, limit } = value
+    const result = await this.getOrders.getOrders({ offset, limit })
 
-      return ok({
-        data: result.data.map((order) => order.toJson()),
-        pagination: {
-          total: result.total,
-          offset: result.offset ?? 0,
-          limit: result.limit ?? 0,
-          pages: Math.ceil(result.total / (result.limit ?? 1)),
-        },
-      })
-    } catch (error) {
-      return serverError(error)
-    }
+    return ok({
+      data: result.data.map((order) => order.toJson()),
+      pagination: {
+        total: result.total,
+        offset: result.offset ?? 0,
+        limit: result.limit ?? 0,
+        pages: Math.ceil(result.total / (result.limit ?? 1)),
+      },
+    })
   }
 }
 

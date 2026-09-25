@@ -12,7 +12,7 @@ export class CanCreateOrder implements ICanCreateOrder {
 
     if (!contact) {
       return {
-        message: "Contact not found",
+        message: "Contato não encontrado",
       }
     }
 
@@ -20,7 +20,7 @@ export class CanCreateOrder implements ICanCreateOrder {
     const pendingOrder = await this.findContactPendingOrdersRepository.findContactPendingOrders({ contactId })
     if (pendingOrder.length > 0) {
       return {
-        message: "Contact already has a pending order",
+        message: "O contato já possui um pedido em andamento",
       }
     }
 

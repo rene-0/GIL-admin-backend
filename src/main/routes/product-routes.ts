@@ -1,16 +1,23 @@
-import { Router } from "express"
-import { adaptRoute } from "../adapters/express/express-route-adapters"
-import { makeCreateProductController } from "../factories/controllers/http/product/create-product-controller-factory"
-import { makeDeleteProductController } from "../factories/controllers/http/product/delete-product-controller-factory"
-import { makeGetProductController } from "../factories/controllers/http/product/get-product-controller-factory"
-import { makeGetProductsController } from "../factories/controllers/http/product/get-products-controller-factory"
-import { makeUpdateProductController } from "../factories/controllers/http/product/update-product-controller-factory"
-import { isAuth } from "../middlewares/http/authentication/auth-middleware"
+import { Router } from 'express'
+import { composeProductContext } from '../composition/product-context'
+import { adaptRoute } from '../adapters/express/express-route-adapters'
+import { isAuth } from '../middlewares/http/authentication/auth-middleware'
+import { validate } from '../middlewares/http/validation/validation-middleware'
+import { createProductSchema } from '../../presentation/validation/schemas/create-product-schema'
+import { deleteProductSchema } from '../../presentation/validation/schemas/delete-product-schema'
+import { getProductsSchema } from '../../presentation/validation/schemas/get-products-schema'
+import { updateProductSchema } from '../../presentation/validation/schemas/update-product-schema'
+import { idSchema } from '../../presentation/validation/schemas/common/id-schema'
+import { RouteModule } from './route-module'
 
-export default (router: Router): void => {
-  router.post("/products", isAuth, adaptRoute(makeCreateProductController()))
-  router.get("/products", isAuth, adaptRoute(makeGetProductsController()))
-  router.get("/products/:id", isAuth, adaptRoute(makeGetProductController()))
-  router.put("/products/:id", isAuth, adaptRoute(makeUpdateProductController()))
-  router.delete("/products/:id", isAuth, adaptRoute(makeDeleteProductController()))
+export default (): RouteModule => {
+  const router = Router()
+  const controllers = composeProductContext()
+  router.use(isAuth)
+  router.post('/', validate(createProductSchema), adaptRoute(controllers.create))
+  router.get('/', validate(getProductsSchema, 'query'), adaptRoute(controllers.list))
+  router.get('/:id', validate(idSchema, 'params'), adaptRoute(controllers.get))
+  router.put('/:id', validate(updateProductSchema, ['params', 'body']), adaptRoute(controllers.update))
+  router.delete('/:id', validate(deleteProductSchema, 'params'), adaptRoute(controllers.delete))
+  return { path: '/products', router }
 }

@@ -1,6 +1,5 @@
-import { Request, Response } from "express"
-import { HttpResponse } from "./http"
+import { HttpRequest, HttpResponse } from './http'
 
 export interface HttpController {
-  handle: (request: Request<any, any, any, any, any>, response: Response) => Promise<HttpResponse<any>>
+  handle: (request: HttpRequest<any, any, any>) => Promise<HttpResponse<any>>
 }

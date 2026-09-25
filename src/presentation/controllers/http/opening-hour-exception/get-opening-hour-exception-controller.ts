@@ -1,19 +1,14 @@
-import { Request } from "express"
 import { IGetOpeningHourExceptions } from "../../../../domain/use-cases/opening-hour-exception/get-opening-hour-exception"
-import { ok, serverError } from "../../../helpers/http-helper"
-import { HttpResponse } from "../../../protocols/http/http"
+import { ok } from "../../../helpers/http-response"
+import { HttpRequest as Request, HttpResponse } from "../../../protocols/http/http"
 import { HttpController } from "../../../protocols/http/http-controller"
 
 export class GetOpeningHourExceptionsController implements HttpController {
   constructor(private readonly getOpeningHourExceptions: IGetOpeningHourExceptions) {}
 
   async handle(): Promise<HttpResponse<GetOpeningHourExceptionsController.Response>> {
-    try {
-      const openingHourExceptions = await this.getOpeningHourExceptions.getOpeningHourExceptions()
-      return ok(openingHourExceptions.map((exception) => exception.toJson()))
-    } catch (error) {
-      return serverError(error)
-    }
+    const openingHourExceptions = await this.getOpeningHourExceptions.getOpeningHourExceptions()
+    return ok(openingHourExceptions.map((exception) => exception.toJson()))
   }
 }
 
