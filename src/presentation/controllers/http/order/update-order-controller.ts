@@ -22,7 +22,7 @@ export class UpdateOrderController implements HttpController {
     })
 
     if (!order) {
-      throw new ApplicationError('ORDER_NOT_FOUND', 'The order does not exist.')
+      throw new ApplicationError('ORDER_NOT_FOUND', 'O pedido não existe.')
     }
 
     return ok(order.toJson())

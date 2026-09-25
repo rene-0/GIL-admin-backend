@@ -39,7 +39,7 @@ As respostas HTTP de erro seguem este formato:
 }
 ```
 
-`code` identifica o tipo de erro de forma estável. Cada código é registrado uma única vez em `src/domain/errors/application-error-code.ts`. A camada HTTP associa somente os códigos públicos ao status e à mensagem para o client em `src/presentation/errors/http-error-catalog.ts`. Códigos internos, como `MULTIPLE_WHATSAPP_MESSAGES`, ficam fora desse catálogo e resultam em uma resposta `INTERNAL_ERROR` sem detalhes. `parameters` contém apenas valores que podem ser exibidos ao client; `issues` indica um ou mais campos afetados por meio de `path`. Em desenvolvimento, a resposta também inclui a descrição técnica em inglês para erros públicos.
+`code` identifica o tipo de erro de forma estável. Cada código é registrado uma única vez em `src/domain/errors/application-error-code.ts`. A camada HTTP associa somente os códigos públicos ao status e à mensagem para o client em `src/presentation/errors/http-error-catalog.ts`. Códigos internos, como `MULTIPLE_WHATSAPP_MESSAGES`, ficam fora desse catálogo e resultam em uma resposta `INTERNAL_ERROR` sem detalhes. `parameters` contém apenas valores que podem ser exibidos ao client; `issues` indica um ou mais campos afetados por meio de `path`. Em desenvolvimento, a resposta também inclui a descrição técnica em português para erros públicos.
 
 Qualquer camada pode lançar `ApplicationError`. Um middleware global converte erros públicos em respostas HTTP. Erros sem entrada no catálogo viram `INTERNAL_ERROR`: os detalhes são registrados no servidor e não são enviados ao client. Em processos sem resposta HTTP, como consumidores de fila, registre ou monitore o mesmo erro conforme o caso.
 

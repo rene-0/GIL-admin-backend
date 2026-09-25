@@ -13,7 +13,7 @@ export const validate = (schema: Schema, source: Source = 'body'): RequestHandle
     const result = validator.validate(input)
     if (!result.isValid) {
       next(
-        new ApplicationError('VALIDATION_ERROR', 'The request contains invalid fields.', {
+        new ApplicationError('VALIDATION_ERROR', 'A requisição contém campos inválidos.', {
           issues: result.errors.map(({ message, field }) => ({ message, path: field })),
         }),
       )

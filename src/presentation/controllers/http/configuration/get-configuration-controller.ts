@@ -10,7 +10,7 @@ export class GetConfigurationController implements HttpController {
   async handle(): Promise<HttpResponse<GetConfigurationController.Response>> {
     const configuration = await this.getConfiguration.getConfiguration()
     if (!configuration) {
-        throw new ApplicationError('CONFIGURATION_NOT_FOUND', 'The configuration does not exist.')
+        throw new ApplicationError('CONFIGURATION_NOT_FOUND', 'A configuração não existe.')
     }
 
     return ok(configuration.toJson())

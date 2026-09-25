@@ -13,15 +13,15 @@ export class AuthMiddlewareController implements Middleware<AuthenticatedAdmin> 
 
   async handle({ accessToken }: { accessToken?: string }): Promise<AuthenticatedAdmin> {
     if (!accessToken) {
-      throw new ApplicationError('AUTHENTICATION_REQUIRED', 'An access token is required.')
+      throw new ApplicationError('AUTHENTICATION_REQUIRED', 'É necessário informar um token de acesso.')
     }
     const admin = await this.isAccessTokenValid.isAccessTokenValid({ accessToken })
     if (!admin) {
-      throw new ApplicationError('AUTHENTICATION_REQUIRED', 'The access token is invalid.')
+      throw new ApplicationError('AUTHENTICATION_REQUIRED', 'O token de acesso é inválido.')
     }
     const accountExists = await this.doesAccountExists.doesAccountExists({ email: admin.email })
     if (!accountExists) {
-      throw new ApplicationError('AUTHENTICATION_REQUIRED', 'The authenticated account does not exist.')
+      throw new ApplicationError('AUTHENTICATION_REQUIRED', 'A conta autenticada não existe.')
     }
     return admin
   }

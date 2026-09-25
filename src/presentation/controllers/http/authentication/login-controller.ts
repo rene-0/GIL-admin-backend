@@ -24,7 +24,7 @@ export class LoginController implements HttpController {
     const auth = await this.useAuthentication.authenticate(request.body)
 
     if (!auth) {
-      throw new ApplicationError('INVALID_CREDENTIALS', 'The supplied credentials are invalid.')
+      throw new ApplicationError('INVALID_CREDENTIALS', 'As credenciais informadas são inválidas.')
     }
 
     const configuration = await this.getConfiguration.getConfiguration()

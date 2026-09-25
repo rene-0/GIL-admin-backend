@@ -11,7 +11,7 @@ export class GetIngredientController implements HttpController {
     const { id } = request.params
     const ingredient = await this.getIngredient.getIngredient({ id })
     if (!ingredient) {
-      throw new ApplicationError('INGREDIENT_NOT_FOUND', 'The ingredient does not exist.')
+      throw new ApplicationError('INGREDIENT_NOT_FOUND', 'O ingrediente não existe.')
     }
 
     return ok(ingredient.toJson())

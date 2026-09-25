@@ -11,7 +11,7 @@ export class DeleteIngredientController implements HttpController {
     const { id } = request.params
     const deleted = await this.deleteIngredient.deleteIngredient({ id })
     if (!deleted) {
-      throw new ApplicationError('INGREDIENT_NOT_FOUND', 'The ingredient does not exist.')
+      throw new ApplicationError('INGREDIENT_NOT_FOUND', 'O ingrediente não existe.')
     }
 
     return ok({ deleted: true })

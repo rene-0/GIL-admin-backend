@@ -20,7 +20,7 @@ export class SendMessageController implements HttpController {
     const canSend = await this.canSendMessage.canSendMessage({ conversationId })
 
     if (!canSend) {
-      throw new ApplicationError('STORE_SERVICE_WINDOW_CLOSED', 'The service window is closed for this contact.')
+      throw new ApplicationError('STORE_SERVICE_WINDOW_CLOSED', 'A janela de atendimento está fechada para este contato.')
     }
 
     const message = await this.sendMessage.sendMessage({

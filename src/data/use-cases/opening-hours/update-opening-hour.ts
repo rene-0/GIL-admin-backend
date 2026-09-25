@@ -11,7 +11,7 @@ export class UpdateOpeningHour implements IUpdateOpeningHour {
   async updateOpeningHour(request: IUpdateOpeningHour.Request): Promise<IUpdateOpeningHour.Response> {
     const updatedOpeningHours = await this.openingHoursRepository.updateOpeningHour(request)
     if (!updatedOpeningHours) {
-      throw new ApplicationError('OPENING_HOUR_NOT_FOUND', 'The opening hour to update does not exist.')
+      throw new ApplicationError('OPENING_HOUR_NOT_FOUND', 'O horário de funcionamento que seria atualizado não existe.')
     }
 
     const openingHour = await this.openingHoursRepository.findOpeningHourById(updatedOpeningHours.id)

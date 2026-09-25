@@ -12,14 +12,14 @@ export class UpdateProduct implements IUpdateProduct {
     const ingredientIds = request.ingredientIds
     const duplicateId = ingredientIds?.find((id, index) => ingredientIds.indexOf(id) !== index)
     if (duplicateId !== undefined) {
-      throw new ApplicationError('DUPLICATE_PRODUCT_INGREDIENT', 'An ingredient occurs more than once in a product.', {
+      throw new ApplicationError('DUPLICATE_PRODUCT_INGREDIENT', 'Um ingrediente aparece mais de uma vez no produto.', {
         parameters: { ingredientId: duplicateId, productId: request.id },
         issues: [{ code: 'DUPLICATE_VALUE', path: 'ingredientIds', parameters: { ingredientId: duplicateId } }],
       })
     }
     const updatedProduct = await this.productRepository.updateProduct(request)
     if (!updatedProduct) {
-      throw new ApplicationError('PRODUCT_NOT_FOUND', 'The product to update does not exist.')
+      throw new ApplicationError('PRODUCT_NOT_FOUND', 'O produto que seria atualizado não existe.')
     }
     const product = await this.productRepository.getProduct({ productId: updatedProduct.id })
     if (!product) {

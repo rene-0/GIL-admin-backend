@@ -22,7 +22,7 @@ export class UpdateConversationController implements HttpController {
       status: value.status,
     })
     if (!conversation) {
-      throw new ApplicationError('CONVERSATION_NOT_FOUND', 'The conversation does not exist.')
+      throw new ApplicationError('CONVERSATION_NOT_FOUND', 'A conversa não existe.')
     }
 
     return ok(conversation.toJson())

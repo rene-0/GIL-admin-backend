@@ -12,7 +12,7 @@ export class GetProductController implements HttpController {
 
     const product = await this.getProduct.getProduct({ id })
     if (!product) {
-      throw new ApplicationError('PRODUCT_NOT_FOUND', 'The product does not exist.')
+      throw new ApplicationError('PRODUCT_NOT_FOUND', 'O produto não existe.')
     }
 
     return ok(product.toJson())

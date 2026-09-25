@@ -17,7 +17,7 @@ export class GetMessagesController implements HttpController {
 
     const canGet = await this.canGetMessages.canGetMessages({ conversationId })
     if (!canGet) {
-      throw new ApplicationError('MESSAGES_NOT_AVAILABLE', 'Messages are not available for this conversation.')
+      throw new ApplicationError('MESSAGES_NOT_AVAILABLE', 'As mensagens não estão disponíveis para esta conversa.')
     }
 
     const message = await this.getMessages.getMessages({ conversationId, offset: Number(offset), limit: Number(limit) })
