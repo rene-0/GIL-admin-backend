@@ -1,38 +1,24 @@
-import { Request } from "express"
 import { IUpdateIngredient } from "../../../../domain/use-cases/ingredient/update-ingredient"
-import { badRequest, notFound, ok, serverError } from "../../../helpers/http-helper"
-import { HttpResponse } from "../../../protocols/http/http"
+import { ApplicationError } from '../../../../domain/errors/application-error'
+import { ok } from "../../../helpers/http-response"
+import { HttpRequest as Request, HttpResponse } from "../../../protocols/http/http"
 import { HttpController } from "../../../protocols/http/http-controller"
-import { ISchemaValidator } from "../../../validation/schema-validator"
 
 export class UpdateIngredientController implements HttpController {
   constructor(
     private readonly updateIngredient: IUpdateIngredient,
-    private readonly validator: ISchemaValidator,
   ) {}
 
   async handle(request: UpdateIngredientController.HttpRequest): Promise<HttpResponse<UpdateIngredientController.Response>> {
-    try {
-      const { id } = request.params
-      const { name } = request.body
-      if (!id) {
-        return badRequest([{ message: "O parâmetro 'id' é obrigatório." }])
-      }
+    const { id } = request.params
+    const { name } = request.body
 
-      const { isValid, errors } = this.validator.validate({ name })
-      if (!isValid) {
-        return badRequest(errors)
-      }
-
-      const ingredient = await this.updateIngredient.updateIngredient({ id, name })
-      if (!ingredient) {
-        return notFound("Ingrediente não encontrado.")
-      }
-
-      return ok(ingredient.toJson())
-    } catch (error) {
-      return serverError(error)
+    const ingredient = await this.updateIngredient.updateIngredient({ id, name })
+    if (!ingredient) {
+      throw new ApplicationError('INGREDIENT_NOT_FOUND', 'The ingredient does not exist.')
     }
+
+    return ok(ingredient.toJson())
   }
 }
 

@@ -1,9 +1,12 @@
-import { Router } from "express"
-import { adaptRoute } from "../adapters/express/express-route-adapters"
-import { makeWhatsappWebhookChallengeController } from "../factories/controllers/http/webhook/whatsapp-webhook-challenge-controller-factory"
-import { makeWhatsappWebhookController } from "../factories/controllers/http/webhook/whatsapp-webhook-controller-factory"
+import { Router } from 'express'
+import { composeWebhookContext } from '../composition/webhook-context'
+import { adaptRoute } from '../adapters/express/express-route-adapters'
+import { RouteModule } from './route-module'
 
-export default (router: Router): void => {
-  router.post("/whatsapp/wbehook", adaptRoute(makeWhatsappWebhookController()))
-  router.get("/whatsapp/wbehook", (req, res) => makeWhatsappWebhookChallengeController().handle(req, res))
+export default (): RouteModule => {
+  const router = Router()
+  const controllers = composeWebhookContext()
+  router.post('/', adaptRoute(controllers.receive))
+  router.get('/', adaptRoute(controllers.challenge))
+  return { path: '/whatsapp/wbehook', router }
 }

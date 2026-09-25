@@ -1,14 +1,20 @@
-import { Router } from "express"
-import { adaptRoute } from "../adapters/express/express-route-adapters"
-import { makeCreateOpeningHourExceptionController } from "../factories/controllers/http/opening-hour-exception/create-opening-hour-exception-controller-factory"
-import { makeDeleteOpeningHourExceptionController } from "../factories/controllers/http/opening-hour-exception/delete-opening-hour-exception-controller-factory"
-import { makeGetOpeningHourExceptionsController } from "../factories/controllers/http/opening-hour-exception/get-opening-hour-exceptions-controller-factory"
-import { makeUpdateOpeningHourExceptionController } from "../factories/controllers/http/opening-hour-exception/update-opening-hour-exception-controller-factory"
-import { isAuth } from "../middlewares/http/authentication/auth-middleware"
+import { Router } from 'express'
+import { openingHoursContext } from '../composition/opening-hours-context'
+import { adaptRoute } from '../adapters/express/express-route-adapters'
+import { isAuth } from '../middlewares/http/authentication/auth-middleware'
+import { validate } from '../middlewares/http/validation/validation-middleware'
+import { createOpeningHourExceptionSchema } from '../../presentation/validation/schemas/opening-hour-exception/create-opening-hour-exception-schema'
+import { deleteOpeningHourExceptionSchema } from '../../presentation/validation/schemas/opening-hour-exception/delete-opening-hour-exception-schema'
+import { updateOpeningHourExceptionSchema } from '../../presentation/validation/schemas/opening-hour-exception/update-opening-hour-exception-schema'
+import { RouteModule } from './route-module'
 
-export default (router: Router): void => {
-  router.get("/opening-hour-exceptions", isAuth, adaptRoute(makeGetOpeningHourExceptionsController()))
-  router.post("/opening-hour-exceptions", isAuth, adaptRoute(makeCreateOpeningHourExceptionController()))
-  router.put("/opening-hour-exceptions/:id", isAuth, adaptRoute(makeUpdateOpeningHourExceptionController()))
-  router.delete("/opening-hour-exceptions/:id", isAuth, adaptRoute(makeDeleteOpeningHourExceptionController()))
+export default (): RouteModule => {
+  const router = Router()
+  const controllers = openingHoursContext.exceptions
+  router.use(isAuth)
+  router.get('/', adaptRoute(controllers.list))
+  router.post('/', validate(createOpeningHourExceptionSchema), adaptRoute(controllers.create))
+  router.put('/:id', validate(updateOpeningHourExceptionSchema, ['params', 'body']), adaptRoute(controllers.update))
+  router.delete('/:id', validate(deleteOpeningHourExceptionSchema, 'params'), adaptRoute(controllers.delete))
+  return { path: '/opening-hour-exceptions', router }
 }

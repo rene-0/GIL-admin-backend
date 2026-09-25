@@ -1,25 +1,21 @@
-import { Request } from "express"
 import { IGetOrder } from "../../../../domain/use-cases/order/get-order"
-import { notFound, ok, serverError } from "../../../helpers/http-helper"
-import { HttpResponse } from "../../../protocols/http/http"
+import { ApplicationError } from '../../../../domain/errors/application-error'
+import { ok } from "../../../helpers/http-response"
+import { HttpRequest as Request, HttpResponse } from "../../../protocols/http/http"
 import { HttpController } from "../../../protocols/http/http-controller"
 
 export class GetOrderController implements HttpController {
   constructor(private readonly getOrder: IGetOrder) {}
 
   async handle(request: GetOrderController.HttpRequest): Promise<HttpResponse<GetOrderController.Response>> {
-    try {
-      const { id } = request.params
+    const { id } = request.params
 
-      const order = await this.getOrder.getOrder({ id })
-      if (!order) {
-        return notFound("Pedido não encontrado.")
-      }
-
-      return ok(order.toJson())
-    } catch (error) {
-      return serverError(error)
+    const order = await this.getOrder.getOrder({ id })
+    if (!order) {
+      throw new ApplicationError('ORDER_NOT_FOUND', 'The order does not exist.')
     }
+
+    return ok(order.toJson())
   }
 }
 

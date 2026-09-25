@@ -5,7 +5,7 @@ export class SchemaValidator implements ISchemaValidator {
 
   validate(input: any) {
     const { error, value } = this.schema.validate(input, { abortEarly: false, stripUnknown: true, messages })
-    const errors = error ? error.details.map((detail) => ({ message: detail.message })) : []
+    const errors = error ? error.details.map((detail) => ({ message: detail.message, field: detail.path.join('.') })) : []
     return { value, errors, isValid: errors.length === 0 }
   }
 }
@@ -16,6 +16,6 @@ export interface ISchemaValidator {
 
 type ValidationResult = {
   value: Record<string, any>
-  errors: Array<{ message: string }>
+  errors: Array<{ message: string; field?: string }>
   isValid: boolean
 }

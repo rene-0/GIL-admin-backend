@@ -1,42 +1,30 @@
-import { Request } from "express"
-import { IUpdateOpeningHourException } from "../../../../domain/use-cases/opening-hour-exception/update-opening-hour-exception"
-import { badRequest, ok, serverError } from "../../../helpers/http-helper"
-import { HttpResponse } from "../../../protocols/http/http"
-import { HttpController } from "../../../protocols/http/http-controller"
-import { ISchemaValidator } from "../../../validation/schema-validator"
+import { ApplicationError } from '../../../../domain/errors/application-error'
+import { IUpdateOpeningHourException } from '../../../../domain/use-cases/opening-hour-exception/update-opening-hour-exception'
+import { ok } from '../../../helpers/http-response'
+import { HttpResponse, HttpRequest as Request } from '../../../protocols/http/http'
+import { HttpController } from '../../../protocols/http/http-controller'
 
 export class UpdateOpeningHourExceptionController implements HttpController {
-  constructor(
-    private readonly updateOpeningHourException: IUpdateOpeningHourException,
-    private readonly validator: ISchemaValidator,
-  ) {}
+  constructor(private readonly updateOpeningHourException: IUpdateOpeningHourException) {}
 
   async handle(request: UpdateOpeningHourExceptionController.HttpRequest): Promise<HttpResponse<UpdateOpeningHourExceptionController.Response>> {
-    try {
-      const { id } = request.params
-      const { startDate, endDate, type, reason, exceptionPeriods } = request.body
-      const { isValid, errors } = this.validator.validate({ id, startDate, endDate, type, reason, exceptionPeriods })
-      if (!isValid) {
-        return badRequest(errors)
-      }
+    const { id } = request.params
+    const { startDate, endDate, type, reason, exceptionPeriods } = request.body
 
-      const openingHourException = await this.updateOpeningHourException.updateOpeningHourException({
-        id: Number(id),
-        startDate,
-        endDate,
-        type,
-        reason,
-        exceptionPeriods,
-      })
+    const openingHourException = await this.updateOpeningHourException.updateOpeningHourException({
+      id: Number(id),
+      startDate,
+      endDate,
+      type,
+      reason,
+      exceptionPeriods,
+    })
 
-      if (!openingHourException) {
-        return badRequest([{ message: "OpeningHourException não encontrado." }])
-      }
-
-      return ok(openingHourException.toJson())
-    } catch (error) {
-      return serverError(error)
+    if (!openingHourException) {
+      throw new ApplicationError('OPENING_HOUR_EXCEPTION_NOT_FOUND', 'The opening hour exception does not exist.')
     }
+
+    return ok(openingHourException.toJson())
   }
 }
 
@@ -50,7 +38,7 @@ export namespace UpdateOpeningHourExceptionController {
   type Body = {
     startDate: string
     endDate: string
-    type: "open" | "closed"
+    type: 'open' | 'closed'
     reason: string
     exceptionPeriods: Array<{
       start: string
@@ -62,7 +50,7 @@ export namespace UpdateOpeningHourExceptionController {
     id: number
     startDate: string
     endDate: string
-    type: "open" | "closed"
+    type: 'open' | 'closed'
     reason: string
     createdAt: string
     updatedAt: string

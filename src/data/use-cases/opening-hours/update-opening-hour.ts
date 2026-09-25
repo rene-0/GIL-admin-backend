@@ -1,4 +1,5 @@
 import { OpeningHour } from "../../../domain/models/entities/OpeningHour"
+import { ApplicationError } from '../../../domain/errors/application-error'
 import { OpeningPeriod } from "../../../domain/models/entities/OpeningPeriod"
 import { IUpdateOpeningHour } from "../../../domain/use-cases/opening-hour/update-opening-hour"
 import { FindOpeningHourByIdRepository } from "../../protocols/opening-hour/find-opening-hour-by-id-repository copy"
@@ -10,13 +11,13 @@ export class UpdateOpeningHour implements IUpdateOpeningHour {
   async updateOpeningHour(request: IUpdateOpeningHour.Request): Promise<IUpdateOpeningHour.Response> {
     const updatedOpeningHours = await this.openingHoursRepository.updateOpeningHour(request)
     if (!updatedOpeningHours) {
-      throw new Error("Opening hour not found")
+      throw new ApplicationError('OPENING_HOUR_NOT_FOUND', 'The opening hour to update does not exist.')
     }
 
     const openingHour = await this.openingHoursRepository.findOpeningHourById(updatedOpeningHours.id)
 
     if (!openingHour) {
-      throw new Error("Opening hour not found")
+      throw new Error('Failed to retrieve the updated opening hour')
     }
     return new OpeningHour(
       openingHour.id,

@@ -1,7 +1,7 @@
 import { DefaultEventsMap, Server } from "socket.io"
 import { adaptConnectionEvent } from "../adapters/web-socket/socket-io-connection-event-adapter"
-import { makeConnectionController } from "../factories/controllers/web-socket/connection-controller-factory"
+import { webSocketContext } from '../composition/web-socket-context'
 
 export default (server: Server<DefaultEventsMap, DefaultEventsMap, DefaultEventsMap, any>): void => {
-  server.on("connection", adaptConnectionEvent(makeConnectionController(), server))
+  server.on("connection", adaptConnectionEvent(webSocketContext.connection, server))
 }

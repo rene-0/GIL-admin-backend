@@ -1,22 +1,19 @@
 import { IGetConfiguration } from "../../../../domain/use-cases/configuration/get-configuration"
-import { notFound, ok, serverError } from "../../../helpers/http-helper"
-import { HttpResponse } from "../../../protocols/http/http"
+import { ApplicationError } from '../../../../domain/errors/application-error'
+import { ok } from "../../../helpers/http-response"
+import { HttpRequest as Request, HttpResponse } from "../../../protocols/http/http"
 import { HttpController } from "../../../protocols/http/http-controller"
 
 export class GetConfigurationController implements HttpController {
   constructor(private readonly getConfiguration: IGetConfiguration) {}
 
   async handle(): Promise<HttpResponse<GetConfigurationController.Response>> {
-    try {
-      const configuration = await this.getConfiguration.getConfiguration()
-      if (!configuration) {
-        return notFound("Configuração não encontrada.")
-      }
-
-      return ok(configuration.toJson())
-    } catch (error) {
-      return serverError(error)
+    const configuration = await this.getConfiguration.getConfiguration()
+    if (!configuration) {
+        throw new ApplicationError('CONFIGURATION_NOT_FOUND', 'The configuration does not exist.')
     }
+
+    return ok(configuration.toJson())
   }
 }
 

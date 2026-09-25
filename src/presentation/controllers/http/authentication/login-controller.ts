@@ -1,56 +1,52 @@
-import { Request, Response } from 'express'
+import { ApplicationError } from '../../../../domain/errors/application-error'
 import { User } from '../../../../domain/models/entities/User'
 import { IAuthentication } from '../../../../domain/use-cases/authentication/authentication'
 import { ICanLogin } from '../../../../domain/use-cases/can/can-login'
-import { badRequest, ok, serverError, unauthorized } from '../../../helpers/http-helper'
-import { HttpResponse } from '../../../protocols/http/http'
-import { HttpController } from '../../../protocols/http/http-controller'
-import { ISchemaValidator } from '../../../validation/schema-validator'
 import { IGetConfiguration } from '../../../../domain/use-cases/configuration/get-configuration'
+import { ok } from '../../../helpers/http-response'
+import { HttpResponse, HttpRequest as Request } from '../../../protocols/http/http'
+import { HttpController } from '../../../protocols/http/http-controller'
 
 export class LoginController implements HttpController {
   constructor(
     private readonly canLogin: ICanLogin,
     private readonly useAuthentication: IAuthentication,
     private readonly getConfiguration: IGetConfiguration,
-    private readonly validator: ISchemaValidator,
   ) {}
 
-  async handle(request: Request<any, any, LoginController.Request>, response: Response): Promise<HttpResponse<any>> {
-    try {
-      const { isValid, errors } = this.validator.validate(request.body)
-      if (!isValid) {
-        return badRequest(errors)
-      }
+  async handle(request: Request<any, any, LoginController.Request>): Promise<HttpResponse<any>> {
+    const canLogin = await this.canLogin.canLogin(request.body)
 
-      const canLogin = await this.canLogin.canLogin(request.body)
+    if (canLogin.error) {
+      throw new ApplicationError('INVALID_CREDENTIALS', canLogin.message)
+    }
 
-      if (canLogin.error) {
-        return unauthorized(new Error(canLogin.message))
-      }
+    const auth = await this.useAuthentication.authenticate(request.body)
 
-      const auth = await this.useAuthentication.authenticate(request.body)
+    if (!auth) {
+      throw new ApplicationError('INVALID_CREDENTIALS', 'The supplied credentials are invalid.')
+    }
 
-      if (!auth) {
-        return unauthorized(new Error('Credenciais inválidas'))
-      }
+    const configuration = await this.getConfiguration.getConfiguration()
 
-      const configuration = await this.getConfiguration.getConfiguration()
-
-      response.cookie('refreshToken', auth.refreshToken, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-      })
-
-      return ok({
+    return {
+      ...ok({
         email: auth.email,
         name: auth.name,
         accessToken: auth.accessToken,
         refreshToken: auth.refreshToken,
         configuration: configuration?.toJson() || null,
-      })
-    } catch (error) {
-      return serverError(error)
+      }),
+      cookies: [
+        {
+          name: 'refreshToken',
+          value: auth.refreshToken,
+          options: {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+          },
+        },
+      ],
     }
   }
 }

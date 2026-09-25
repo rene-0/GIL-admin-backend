@@ -1,33 +1,23 @@
-import { Request } from "express"
 import { IDeleteOpeningHourException } from "../../../../domain/use-cases/opening-hour-exception/delete-opening-hour-exception"
-import { badRequest, notFound, ok, serverError } from "../../../helpers/http-helper"
-import { HttpResponse } from "../../../protocols/http/http"
+import { ApplicationError } from '../../../../domain/errors/application-error'
+import { ok } from "../../../helpers/http-response"
+import { HttpRequest as Request, HttpResponse } from "../../../protocols/http/http"
 import { HttpController } from "../../../protocols/http/http-controller"
-import { ISchemaValidator } from "../../../validation/schema-validator"
 
 export class DeleteOpeningHourExceptionController implements HttpController {
   constructor(
     private readonly deleteOpeningHourException: IDeleteOpeningHourException,
-    private readonly validator: ISchemaValidator,
   ) {}
 
   async handle(request: DeleteOpeningHourExceptionController.HttpRequest): Promise<HttpResponse<DeleteOpeningHourExceptionController.Response>> {
-    try {
-      const { id } = request.params
-      const { isValid, errors } = this.validator.validate({ id })
-      if (!isValid) {
-        return badRequest(errors)
-      }
+    const { id } = request.params
 
-      const deleted = await this.deleteOpeningHourException.deleteOpeningHourException({ id: Number(id) })
-      if (!deleted) {
-        return notFound("OpeningHourException não encontrado.")
-      }
-
-      return ok({ deleted: true })
-    } catch (error) {
-      return serverError(error)
+    const deleted = await this.deleteOpeningHourException.deleteOpeningHourException({ id: Number(id) })
+    if (!deleted) {
+      throw new ApplicationError('OPENING_HOUR_EXCEPTION_NOT_FOUND', 'The opening hour exception does not exist.')
     }
+
+    return ok({ deleted: true })
   }
 }
 

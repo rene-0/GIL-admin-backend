@@ -1,12 +1,18 @@
 import { Router } from 'express'
+import { composeMessageContext } from '../composition/message-context'
 import { adaptRoute } from '../adapters/express/express-route-adapters'
-import { makeGetMessagesController } from '../factories/controllers/http/message/get-messages-controller-factory'
-import { makeSendMessageController } from '../factories/controllers/http/message/send-message-controller-factory'
-import { makeGetMediaController } from '../factories/controllers/http/media/get-media-controller-factory'
 import { isAuth } from '../middlewares/http/authentication/auth-middleware'
+import { validate } from '../middlewares/http/validation/validation-middleware'
+import { getMessagesSchema } from '../../presentation/validation/schemas/get-messages-schema'
+import { sendMessageSchema } from '../../presentation/validation/schemas/send-message-schema'
+import { RouteModule } from './route-module'
 
-export default (router: Router): void => {
-  router.post('/messages', isAuth, adaptRoute(makeSendMessageController()))
-  router.get('/messages', isAuth, adaptRoute(makeGetMessagesController()))
-  router.get('/media/:mediaId', isAuth, adaptRoute(makeGetMediaController()))
+export default (): RouteModule => {
+  const router = Router()
+  const controllers = composeMessageContext()
+  router.use(isAuth)
+  router.post('/messages', validate(sendMessageSchema), adaptRoute(controllers.send))
+  router.get('/messages', validate(getMessagesSchema, 'query'), adaptRoute(controllers.list))
+  router.get('/media/:mediaId', adaptRoute(controllers.media))
+  return { path: '/', router }
 }

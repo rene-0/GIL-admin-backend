@@ -1,4 +1,5 @@
 import { Ingredient } from "../../../domain/models/entities/Ingredient"
+import { ApplicationError } from "../../../domain/errors/application-error"
 import { Product } from "../../../domain/models/entities/Product"
 import { ICreateProduct } from "../../../domain/use-cases/product/create-product"
 import { CreateProductRepository } from "../../protocols/product/create-product-repository"
@@ -11,6 +12,13 @@ export class CreateProduct implements ICreateProduct {
   ) {}
 
   async createProduct(request: ICreateProduct.Request): Promise<ICreateProduct.Response> {
+    const duplicateId = request.ingredientIds.find((id, index) => request.ingredientIds.indexOf(id) !== index)
+    if (duplicateId !== undefined) {
+      throw new ApplicationError('DUPLICATE_PRODUCT_INGREDIENT', 'An ingredient occurs more than once in a product.', {
+        parameters: { ingredientId: duplicateId, productName: request.name },
+        issues: [{ code: 'DUPLICATE_VALUE', path: 'ingredientIds', parameters: { ingredientId: duplicateId } }],
+      })
+    }
     const newProduct = await this.createProductRepository.createProduct(request)
     const product = await this.productRepository.getProduct({ productId: newProduct.id })
     if (!product) {

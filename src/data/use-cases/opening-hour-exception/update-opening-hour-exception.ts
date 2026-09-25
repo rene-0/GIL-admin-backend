@@ -1,4 +1,5 @@
 import { OpeningHourException } from "../../../domain/models/entities/OpeningHourException"
+import { ApplicationError } from '../../../domain/errors/application-error'
 import { OpeningHourExceptionPeriod } from "../../../domain/models/entities/OpeningHourExceptionPeriod"
 import { IUpdateOpeningHourException } from "../../../domain/use-cases/opening-hour-exception/update-opening-hour-exception"
 import { FindOpeningHourExceptionByIdRepository } from "../../protocols/opening-hour-exception/find-opening-hour-exception-by-id-repository"
@@ -10,12 +11,12 @@ export class UpdateOpeningHourException implements IUpdateOpeningHourException {
   async updateOpeningHourException(request: IUpdateOpeningHourException.Request): Promise<IUpdateOpeningHourException.Response> {
     const updateResult = await this.openingHourExceptionRepository.updateOpeningHourException(request)
     if (!updateResult) {
-      throw new Error("Unable to find opening hour exception")
+      throw new ApplicationError('OPENING_HOUR_EXCEPTION_NOT_FOUND', 'The opening hour exception to update does not exist.')
     }
 
     const exception = await this.openingHourExceptionRepository.findOpeningHourExceptionById(request.id)
     if (!exception) {
-      throw new Error("Unable to find opening hour exception")
+      throw new Error('Failed to retrieve the updated opening hour exception')
     }
 
     return new OpeningHourException(

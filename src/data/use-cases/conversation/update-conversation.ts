@@ -1,4 +1,5 @@
 import { Contact } from "../../../domain/models/entities/Contact"
+import { ApplicationError } from '../../../domain/errors/application-error'
 import { Conversation } from "../../../domain/models/entities/Conversation"
 import { Message } from "../../../domain/models/entities/Message"
 import { IUpdateConversation } from "../../../domain/use-cases/conversation/update-conversation"
@@ -12,11 +13,11 @@ export class UpdateConversation implements IUpdateConversation {
   async updateConversation(request: IUpdateConversation.Request): Promise<IUpdateConversation.Response> {
     const updatedConversation = await this.updateConversationRepository.updateConversation(request)
     if (!updatedConversation) {
-      throw new Error("Conversa não encontrada.")
+      throw new ApplicationError('CONVERSATION_NOT_FOUND', 'The conversation to update does not exist.')
     }
     const conversation = await this.updateConversationRepository.findConversationById({ id: updatedConversation.id })
     if (!conversation) {
-      throw new Error("Conversa não encontrada.")
+      throw new Error('Failed to retrieve the updated conversation')
     }
     const conversationModel = new Conversation(
       conversation.id,

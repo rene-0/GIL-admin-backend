@@ -1,19 +1,14 @@
-import { Request } from "express"
 import { IQueueWhatsappEvent } from "../../../../domain/use-cases/whatsapp/queue-whatsapp-event"
-import { ok, serverError } from "../../../helpers/http-helper"
-import { HttpResponse } from "../../../protocols/http/http"
+import { ok } from "../../../helpers/http-response"
+import { HttpRequest as Request, HttpResponse } from "../../../protocols/http/http"
 import { HttpController } from "../../../protocols/http/http-controller"
 
 export class WhatsappWebhookController implements HttpController {
   constructor(private readonly queueWhatsappEvent: IQueueWhatsappEvent) {}
 
   async handle(request: WhatsappWebhookController.HttpRequest): Promise<HttpResponse<any>> {
-    try {
-      await this.queueWhatsappEvent.queueEvent(request.body)
-      return ok({})
-    } catch (error) {
-      return serverError(error)
-    }
+    await this.queueWhatsappEvent.queueEvent(request.body)
+    return ok({})
   }
 }
 
