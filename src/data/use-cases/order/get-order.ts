@@ -34,6 +34,7 @@ export class GetOrder implements IGetOrder {
               ),
               orderProduct.product.createdAt,
               orderProduct.product.updatedAt,
+              orderProduct.product.active,
             ),
             orderProduct.quantity,
             orderProduct.paidPrice,

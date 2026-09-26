@@ -6,6 +6,7 @@ export namespace CreateProductRepository {
   export type Request = {
     name: string
     price: number
+    active?: boolean
     ingredientIds: string[]
   }
 
@@ -13,6 +14,7 @@ export namespace CreateProductRepository {
     id: string
     name: string
     price: number
+    active: boolean
     createdAt: string
     updatedAt: string
   }
@@ -21,6 +23,7 @@ export namespace CreateProductRepository {
     id: string
     name: string
     price: number
+    active: boolean
     createdAt: string
     updatedAt: string
   }

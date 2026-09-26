@@ -10,9 +10,8 @@ import { RouteModule } from './route-module'
 export default (): RouteModule => {
   const router = Router()
   const controllers = composeMessageContext()
-  router.use(isAuth)
-  router.post('/messages', validate(sendMessageSchema), adaptRoute(controllers.send))
-  router.get('/messages', validate(getMessagesSchema, 'query'), adaptRoute(controllers.list))
-  router.get('/media/:mediaId', adaptRoute(controllers.media))
+  router.post('/messages', isAuth, validate(sendMessageSchema), adaptRoute(controllers.send))
+  router.get('/messages', isAuth, validate(getMessagesSchema, 'query'), adaptRoute(controllers.list))
+  router.get('/media/:mediaId', isAuth, adaptRoute(controllers.media))
   return { path: '/', router }
 }

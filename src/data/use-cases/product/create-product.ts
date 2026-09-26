@@ -32,6 +32,7 @@ export class CreateProduct implements ICreateProduct {
       ingredients.map((ingredient) => new Ingredient(ingredient.id, ingredient.name, ingredient.createdAt, ingredient.updatedAt)),
       createdAt,
       updatedAt,
+      product.active,
     )
   }
 }

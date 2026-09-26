@@ -7,9 +7,9 @@ export class CreateProductController implements HttpController {
   constructor(private readonly createProduct: ICreateProduct) {}
 
   async handle(request: CreateProductController.HttpRequest): Promise<HttpResponse<CreateProductController.Response>> {
-    const { name, price, ingredientIds } = request.body
+    const { name, price, ingredientIds, active } = request.body
 
-    const product = await this.createProduct.createProduct({ name, price, ingredientIds })
+    const product = await this.createProduct.createProduct({ name, price, ingredientIds, active })
     return ok(product.toJson())
   }
 }
@@ -20,6 +20,7 @@ export namespace CreateProductController {
   type Body = {
     name: string
     price: number
+    active?: boolean
     ingredientIds: string[]
   }
 
@@ -27,6 +28,7 @@ export namespace CreateProductController {
     id: string
     name: string
     price: number
+    active: boolean
     createdAt: string
     updatedAt: string
   }

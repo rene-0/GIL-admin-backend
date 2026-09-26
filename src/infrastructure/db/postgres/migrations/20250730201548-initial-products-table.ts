@@ -17,6 +17,11 @@ export = {
         type: DataTypes.FLOAT,
         allowNull: false,
       },
+      active: {
+        type: DataTypes.BOOLEAN,
+        allowNull: false,
+        defaultValue: true,
+      },
       createdAt: {
         type: DataTypes.DATE,
         allowNull: false,

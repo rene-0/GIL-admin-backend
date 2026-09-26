@@ -11,6 +11,7 @@ export class Product {
     private readonly _ingredients: Ingredient[],
     _createdAtString: string,
     _updatedAtString: string,
+    private readonly _active: boolean,
   ) {
     this._createdAt = new Date(_createdAtString)
     this._updatedAt = new Date(_updatedAtString)
@@ -23,6 +24,9 @@ export class Product {
   }
   get price() {
     return this._price
+  }
+  get active() {
+    return this._active
   }
   get ingredients() {
     return this._ingredients
@@ -39,6 +43,7 @@ export class Product {
       id: this.id,
       name: this.name,
       price: this.price,
+      active: this.active,
       ingredients: this.ingredients.map((ingredient) => ingredient.toJson()),
       createdAt: this.createdAt.formattedDate,
       updatedAt: this.updatedAt.formattedDate,

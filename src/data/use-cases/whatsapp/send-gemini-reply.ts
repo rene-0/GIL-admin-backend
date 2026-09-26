@@ -40,7 +40,7 @@ export class SendGeminiReply implements ISendGeminiReply {
       const historyResult = await this.conversationHistoryBuilder.build({ conversationId })
 
       const [products, contactOrders] = await Promise.all([
-        this.getProductsRepository.getProducts({}),
+        this.getProductsRepository.getProducts({ active: true }),
         this.getOrdersByContactIdRepository.getOrdersByContactId({ contactId: conversation.contact.id }),
       ])
       const generatedResponse = await new GeminiClient(config, products.data, contactOrders).generateContent(historyResult.history)

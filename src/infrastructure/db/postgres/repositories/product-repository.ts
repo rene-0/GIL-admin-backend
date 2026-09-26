@@ -11,9 +11,14 @@ export class ProductRepository
   implements GetProductRepository, GetProductsRepository, CreateProductRepository, UpdateProductRepository, DeleteProductRepository, AddProductIngredientRepository
 {
   constructor(private readonly sequelize = SequelizeHelper.instance.sequelize) {}
-  async getProducts({ limit = undefined, offset = undefined, name = undefined, ids = undefined }: GetProductsRepository.Request): Promise<GetProductsRepository.Response> {
+  async getProducts({ limit = undefined, offset = undefined, name = undefined, ids = undefined, active = undefined }: GetProductsRepository.Request): Promise<GetProductsRepository.Response> {
     const conditions: string[] = []
     const replacements: any = {}
+
+    if (active !== undefined) {
+      conditions.push(`p.active = :active`)
+      replacements.active = active
+    }
 
     if (name) {
       conditions.push(`lower(p.name) like :name`)
@@ -48,6 +53,7 @@ export class ProductRepository
         p.id,
         p.name,
         p.price,
+        p.active,
         i.id as "ingredient.id",
         i.name as "ingredient.name",
         i."createdAt" as "ingredient.createdAt",
@@ -93,6 +99,7 @@ export class ProductRepository
           id: row.id,
           name: row.name,
           price: row.price,
+          active: row.active,
           ingredients: [],
           createdAt: row.createdAt,
           updatedAt: row.updatedAt,
@@ -122,6 +129,7 @@ export class ProductRepository
         p.id,
         p.name,
         p.price,
+        p.active,
         i.id as "ingredient.id",
         i.name as "ingredient.name",
         i."createdAt" as "ingredient.createdAt",
@@ -147,6 +155,7 @@ export class ProductRepository
       id: queryProduct[0].id,
       name: queryProduct[0].name,
       price: queryProduct[0].price,
+      active: queryProduct[0].active,
       ingredients: [],
       createdAt: queryProduct[0].createdAt,
       updatedAt: queryProduct[0].updatedAt,
@@ -172,12 +181,12 @@ export class ProductRepository
     try {
       const product = await this.sequelize.query<CreateProductRepository.ProductQueryResponse>(
         `
-        insert into "Products" (name, price, "createdAt", "updatedAt")
-        values (:name, :price, NOW(), NOW())
-        returning id, name, price, "createdAt", "updatedAt"
+        insert into "Products" (name, price, active, "createdAt", "updatedAt")
+        values (:name, :price, :active, NOW(), NOW())
+        returning id, name, price, active, "createdAt", "updatedAt"
       `,
         {
-          replacements: { name: request.name, price: request.price },
+          replacements: { name: request.name, price: request.price, active: request.active ?? true },
           type: QueryTypes.SELECT,
           plain: true,
           transaction,
@@ -215,7 +224,7 @@ export class ProductRepository
     })
   }
 
-  async updateProduct({ id, name, price, ingredientIds }: UpdateProductRepository.Request): Promise<UpdateProductRepository.Response> {
+  async updateProduct({ id, name, price, ingredientIds, active }: UpdateProductRepository.Request): Promise<UpdateProductRepository.Response> {
     const transaction = await this.sequelize.transaction()
 
     try {
@@ -225,12 +234,13 @@ export class ProductRepository
         set 
           name = coalesce(:name, name),
           price = coalesce(:price, price),
+          active = coalesce(:active, active),
           "updatedAt" = NOW()
         where id = :id
-        returning id, name, price, "createdAt", "updatedAt"
+        returning id, name, price, active, "createdAt", "updatedAt"
       `,
         {
-          replacements: { id, name, price },
+          replacements: { id, name: name ?? null, price: price ?? null, active: active ?? null },
           type: QueryTypes.SELECT,
           plain: true,
           transaction,

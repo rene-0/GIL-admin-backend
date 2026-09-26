@@ -8,6 +8,7 @@ export namespace ICreateProduct {
   export type Request = {
     name: string
     price: number
+    active?: boolean
     ingredientIds: string[]
   }
 

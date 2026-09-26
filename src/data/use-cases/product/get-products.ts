@@ -5,8 +5,8 @@ import { GetProductsRepository } from "../../protocols/product/get-products-repo
 
 export class GetProducts implements IGetProducts {
   constructor(private readonly productRepository: GetProductsRepository) {}
-  async getProducts({ offset, limit, name, ids }: IGetProducts.Request): Promise<IGetProducts.Response> {
-    const result = await this.productRepository.getProducts({ offset, limit, name, ids })
+  async getProducts({ offset, limit, name, ids, active }: IGetProducts.Request): Promise<IGetProducts.Response> {
+    const result = await this.productRepository.getProducts({ offset, limit, name, ids, active })
 
     return {
       data: result.data.map(
@@ -18,6 +18,7 @@ export class GetProducts implements IGetProducts {
             product.ingredients.map((ingredient) => new Ingredient(ingredient.id, ingredient.name, ingredient.createdAt, ingredient.updatedAt)),
             product.createdAt,
             product.updatedAt,
+            product.active,
           ),
       ),
       total: result.total,

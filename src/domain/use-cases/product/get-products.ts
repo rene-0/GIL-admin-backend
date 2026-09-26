@@ -8,6 +8,7 @@ export namespace IGetProducts {
   export type Request = {
     offset: number
     limit: number
+    active?: boolean
     name?: string
     ids?: string[]
   }

@@ -1,9 +1,9 @@
-import { User } from "../../../../domain/models/entities/User"
-import { ApplicationError } from "../../../../domain/errors/application-error"
-import { IRefreshToken } from "../../../../domain/use-cases/authentication/refresh-token"
-import { ok } from "../../../helpers/http-response"
-import { HttpRequest as Request, HttpResponse } from "../../../protocols/http/http"
-import { HttpController } from "../../../protocols/http/http-controller"
+import { ApplicationError } from '../../../../domain/errors/application-error'
+import { User } from '../../../../domain/models/entities/User'
+import { IRefreshToken } from '../../../../domain/use-cases/authentication/refresh-token'
+import { ok } from '../../../helpers/http-response'
+import { HttpResponse, HttpRequest as Request } from '../../../protocols/http/http'
+import { HttpController } from '../../../protocols/http/http-controller'
 
 export class RefreshTokenController implements HttpController {
   constructor(private readonly refreshToken: IRefreshToken) {}
@@ -31,9 +31,9 @@ export namespace RefreshTokenController {
   }
 
   export type Response = {
-    email: User["email"]
-    name: User["name"]
-    phoneNumber: User["phoneNumber"]
+    email: User['email']
+    name: User['name']
+    phoneNumber: User['phoneNumber']
     accessToken: AccessToken
   }
 }

@@ -58,6 +58,7 @@ export class UpdateOrder implements IUpdateOrder {
               orderProduct.product.ingredients.map((ingredient) => new Ingredient(ingredient.id, ingredient.name, ingredient.createdAt, ingredient.updatedAt)),
               orderProduct.product.createdAt,
               orderProduct.product.updatedAt,
+              orderProduct.product.active,
             ),
             orderProduct.quantity,
             orderProduct.paidPrice,

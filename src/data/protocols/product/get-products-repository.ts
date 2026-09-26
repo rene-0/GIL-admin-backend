@@ -8,6 +8,7 @@ export namespace GetProductsRepository {
   export type Request = {
     offset?: number
     limit?: number
+    active?: boolean
     name?: string
     ids?: string[]
   }
@@ -16,6 +17,7 @@ export namespace GetProductsRepository {
     id: string
     name: string
     price: number
+    active: boolean
     ingredient: Ingredient
     createdAt: string
     updatedAt: string
@@ -25,6 +27,7 @@ export namespace GetProductsRepository {
     id: string
     name: Product["name"]
     price: Product["price"]
+    active: boolean
     ingredients: Ingredient[]
     createdAt: string
     updatedAt: string

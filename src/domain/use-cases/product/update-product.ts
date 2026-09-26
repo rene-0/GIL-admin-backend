@@ -9,6 +9,7 @@ export namespace IUpdateProduct {
     id: string
     name?: string
     price?: number
+    active?: boolean
     ingredientIds?: string[]
   }
 
