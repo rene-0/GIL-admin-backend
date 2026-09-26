@@ -1,6 +1,6 @@
 import { Router } from 'express'
-import { composeWebhookContext } from '../composition/webhook-context'
 import { adaptRoute } from '../adapters/express/express-route-adapters'
+import { composeWebhookContext } from '../composition/webhook-context'
 import { RouteModule } from './route-module'
 
 export default (): RouteModule => {
