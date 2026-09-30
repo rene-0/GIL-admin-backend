@@ -9,10 +9,11 @@ export namespace IUpdateOrder {
     orderId: string
     status?: Order["status"]
     contactId?: string
+    tableId?: string | null
     products?: Product[]
     paymentType?: string
     address?: string | null
-    deliveryType?: "delivery" | "takeout"
+    deliveryType?: "delivery" | "takeout" | "dine_in"
   }
 
   type Product = {

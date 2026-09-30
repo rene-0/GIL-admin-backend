@@ -1,3 +1,4 @@
+import { PG_BIGINT_POSITIVE } from '../custom/pg-big-int'
 import Joi from 'joi'
 
 export const updateOrderSchema = Joi.object({
@@ -6,7 +7,8 @@ export const updateOrderSchema = Joi.object({
   contactId: Joi.string(),
   address: Joi.string().allow(null),
   paymentType: Joi.string().valid('money', 'card'),
-  deliveryType: Joi.string().valid('delivery', 'takeout'),
+  deliveryType: Joi.string().valid('delivery', 'takeout', 'dine_in'),
+  tableId: PG_BIGINT_POSITIVE.allow(null),
   products: Joi.array()
     .items(
       Joi.object({
@@ -16,4 +18,4 @@ export const updateOrderSchema = Joi.object({
       }),
     )
     .min(1),
-}).or('status', 'contactId', 'address', 'paymentType', 'deliveryType', 'products')
+}).or('status', 'contactId', 'address', 'paymentType', 'deliveryType', 'products', 'tableId')

@@ -1,4 +1,4 @@
-import { QueryTypes } from 'sequelize'
+import { DatabaseError, QueryTypes, Transaction } from 'sequelize'
 import { CreateOrderRepository } from '../../../../data/protocols/order/create-order-repository'
 import { DeleteOrderRepository } from '../../../../data/protocols/order/delete-order-repository'
 import { FindContactPendingOrdersRepository } from '../../../../data/protocols/order/find-contact-pending-orders-repository'
@@ -6,6 +6,7 @@ import { GetOrderRepository } from '../../../../data/protocols/order/get-order-r
 import { GetOrdersByContactIdRepository } from '../../../../data/protocols/order/get-orders-by-client-id-repository'
 import { GetOrdersRepository } from '../../../../data/protocols/order/get-orders-repository'
 import { UpdateOrderRepository } from '../../../../data/protocols/order/update-order-repository'
+import { ApplicationError } from '../../../../domain/errors/application-error'
 import { normalizeDecimalToNumber } from '../helpers/normalize-decimal'
 import { SequelizeHelper } from '../helpers/sequelize-helper'
 
@@ -20,11 +21,42 @@ export class OrderRepository
     FindContactPendingOrdersRepository
 {
   constructor(private readonly sequelize = SequelizeHelper.instance.sequelize) {}
+  private async lockAvailableTable(id: string, transaction: Transaction) {
+    // Recheck availability under lock so deactivation cannot race with assignment.
+    const [table] = await this.sequelize.query<{ active: boolean }>('SELECT active FROM "EstablishmentTables" WHERE id = :id FOR SHARE', {
+      replacements: { id },
+      type: QueryTypes.SELECT,
+      transaction,
+    })
+    if (!table) {
+      throw new ApplicationError('TABLE_NOT_FOUND', 'Mesa não encontrada.')
+    }
+    if (!table.active) {
+      throw new ApplicationError('TABLE_UNAVAILABLE', 'Mesa inativa.')
+    }
+  }
+
   async updateOrder(request: UpdateOrderRepository.Request): Promise<UpdateOrderRepository.Response | null> {
     const transaction = await this.sequelize.transaction()
     try {
+      const [current] = await this.sequelize.query<{ tableId: string | null }>('SELECT "tableId" FROM "Orders" WHERE id = :id FOR UPDATE', {
+        replacements: { id: request.orderId },
+        type: QueryTypes.SELECT,
+        transaction,
+      })
+      if (!current) {
+        await transaction.rollback()
+        return null
+      }
+      if (request.tableId && request.tableId !== current.tableId) {
+        await this.lockAvailableTable(request.tableId, transaction)
+      }
       const replacements: Record<string, unknown> = { orderId: request.orderId }
-      const setParts: string[] = []
+      const setParts: string[] = ['"updatedAt" = NOW()']
+      if (request.tableId !== undefined) {
+        setParts.push('"tableId" = :tableId')
+        replacements.tableId = request.tableId
+      }
 
       if (request.status !== undefined) {
         setParts.push('status = :status')
@@ -56,39 +88,14 @@ export class OrderRepository
         replacements.deliveryFee = request.deliveryFee
       }
 
-      let orderId: string
-      if (setParts.length > 0) {
-        const [order] = await this.sequelize.query<{ id: string }>(
-          `UPDATE "Orders"
-             SET ${setParts.join(', ')}, "updatedAt" = NOW()
-             WHERE id = :orderId
-             RETURNING id`,
-          {
-            replacements,
-            type: QueryTypes.SELECT,
-            transaction,
-          },
-        )
-        orderId = order?.id
-        if (!orderId) {
-          throw new Error('Order id not found')
-        }
-      } else {
-        const [order] = await this.sequelize.query<{ id: string }>(`SELECT id FROM "Orders" WHERE id = :orderId`, {
-          replacements,
-          type: QueryTypes.SELECT,
-          transaction,
-        })
-        orderId = order?.id
-        if (!orderId) {
-          throw new Error('Order id not found')
-        }
-        await this.sequelize.query(`UPDATE "Orders" SET "updatedAt" = NOW() WHERE id = :orderId`, {
-          replacements,
-          type: QueryTypes.UPDATE,
-          transaction,
-        })
-      }
+      const [order] = await this.sequelize.query<{ id: string }>(
+        `UPDATE "Orders"
+           SET ${setParts.join(', ')}
+           WHERE id = :orderId
+           RETURNING id`,
+        { replacements, type: QueryTypes.SELECT, transaction },
+      )
+      const orderId = order.id
 
       if (request.products) {
         const existingOrderProducts = await this.sequelize.query<{
@@ -204,6 +211,9 @@ export class OrderRepository
       return orderId
     } catch (error) {
       await transaction.rollback()
+      if (error instanceof DatabaseError && (error.parent as { constraint?: string }).constraint === 'orders_table_dine_in_only') {
+        throw new ApplicationError('INVALID_ORDER_TABLE', 'Mesa exige consumo no local.')
+      }
       throw error
     }
   }
@@ -226,6 +236,12 @@ export class OrderRepository
           o."updatedAt" as "order.updatedAt",
           o."paymentType" as "order.paymentType",
           o."deliveryType" as "order.deliveryType",
+          o."tableId" as "order.tableId",
+          t.id as "table.id",
+          t.name as "table.name",
+          t.active as "table.active",
+          t."createdAt" as "table.createdAt",
+          t."updatedAt" as "table.updatedAt",
           o."address" as "order.address",
           o."deliveryFee" as "order.deliveryFee",
           op.id as "orderProduct.id",
@@ -261,11 +277,12 @@ export class OrderRepository
           c."createdAt" as "contact.createdAt",
           c."updatedAt" as "contact.updatedAt"
         FROM (
-          SELECT id, status, address, "deliveryType", "paymentType", "deliveryFee", "userId", "adminId", "contactId", "createdAt", "updatedAt"
+          SELECT id, status, address, "tableId", "deliveryType", "paymentType", "deliveryFee", "userId", "adminId", "contactId", "createdAt", "updatedAt"
           FROM "Orders"
           ORDER BY "createdAt" DESC, id DESC
           ${paginationSql}
         ) o
+        LEFT JOIN "EstablishmentTables" t ON t.id = o."tableId"
         INNER JOIN "OrderProducts" op ON o.id = op."orderId"
         INNER JOIN "Products" p ON p.id = op."productId"
         LEFT JOIN "Users" u ON u.id = o."userId"
@@ -315,6 +332,8 @@ export class OrderRepository
           updatedAt: row.order.updatedAt,
           paymentType: row.order.paymentType,
           deliveryType: row.order.deliveryType,
+          tableId: row.order.tableId,
+          table: row.table?.id ? row.table : null,
           address: row.order.address,
           deliveryFee: normalizeDecimalToNumber(row.order.deliveryFee),
         })
@@ -360,6 +379,12 @@ export class OrderRepository
           o."updatedAt" as "order.updatedAt",
           o."paymentType" as "order.paymentType",
           o."deliveryType" as "order.deliveryType",
+          o."tableId" as "order.tableId",
+          t.id as "table.id",
+          t.name as "table.name",
+          t.active as "table.active",
+          t."createdAt" as "table.createdAt",
+          t."updatedAt" as "table.updatedAt",
           o."address" as "order.address",
           o."deliveryFee" as "order.deliveryFee",
           op.id as "orderProduct.id",
@@ -395,6 +420,7 @@ export class OrderRepository
           c."createdAt" as "contact.createdAt",
           c."updatedAt" as "contact.updatedAt"
         FROM "Orders" o
+        LEFT JOIN "EstablishmentTables" t ON t.id = o."tableId"
         INNER JOIN "OrderProducts" op ON o.id = op."orderId"
         INNER JOIN "Products" p ON p.id = op."productId"
         LEFT JOIN "Users" u ON u.id = o."userId"
@@ -433,6 +459,8 @@ export class OrderRepository
       updatedAt: order.order.updatedAt,
       paymentType: order.order.paymentType,
       deliveryType: order.order.deliveryType,
+      tableId: order.order.tableId,
+      table: order.table?.id ? order.table : null,
       deliveryFee: order.order.deliveryFee,
       address: order.order.address,
     }
@@ -464,10 +492,11 @@ export class OrderRepository
   async createOrder(request: CreateOrderRepository.Request): Promise<CreateOrderRepository.Response> {
     const transaction = await this.sequelize.transaction()
     try {
+      if (request.tableId) await this.lockAvailableTable(request.tableId, transaction)
       // Insert order
       const [order] = await this.sequelize.query<{ id: string }>(
-        `INSERT INTO "Orders" (status, "userId", "adminId", "conversationId", "contactId", "paymentType", "deliveryType", "address", "deliveryFee", "createdAt", "updatedAt")
-         VALUES (:status, :userId, :adminId, :conversationId, :contactId, :paymentType, :deliveryType, :address, :deliveryFee, NOW(), NOW())
+        `INSERT INTO "Orders" (status, "userId", "adminId", "conversationId", "contactId", "paymentType", "deliveryType", "address", "deliveryFee", "tableId", "createdAt", "updatedAt")
+         VALUES (:status, :userId, :adminId, :conversationId, :contactId, :paymentType, :deliveryType, :address, :deliveryFee, :tableId, NOW(), NOW())
          RETURNING id`,
         {
           replacements: {
@@ -480,6 +509,7 @@ export class OrderRepository
             address: request.address,
             deliveryType: request.deliveryType,
             deliveryFee: request.deliveryFee,
+            tableId: request.tableId ?? null,
           },
           type: QueryTypes.SELECT,
           transaction,
@@ -575,6 +605,8 @@ export class OrderRepository
           o."createdAt" as "order.createdAt",
           o."updatedAt" as "order.updatedAt",
           o."deliveryType" as "order.deliveryType",
+          o."tableId" as "order.tableId",
+          t.name as "order.tableName",
           o."paymentType" as "order.paymentType",
           o."deliveryFee" as "order.deliveryFee",
           o."address" as "order.address",
@@ -605,6 +637,7 @@ export class OrderRepository
           a."createdAt" as "admin.createdAt",
           a."updatedAt" as "admin.updatedAt"
         FROM "Orders" o
+        LEFT JOIN "EstablishmentTables" t ON t.id = o."tableId"
         INNER JOIN "OrderProducts" op ON o.id = op."orderId"
         INNER JOIN "Products" p ON p.id = op."productId"
         LEFT JOIN "Users" u ON u.id = o."userId"
@@ -642,6 +675,8 @@ export class OrderRepository
           orderProducts: orderProductsMap,
           address: row.order.address,
           deliveryType: row.order.deliveryType,
+          tableId: row.order.tableId,
+          tableName: row.order.tableName,
           deliveryFee: row.order.deliveryFee,
           paymentType: row.order.paymentType,
           createdAt: row.order.createdAt,
@@ -682,6 +717,8 @@ export class OrderRepository
           o.id as "order.id",
           o.status as "order.status",
           o."deliveryType" as "order.deliveryType",
+          o."tableId" as "order.tableId",
+          t.name as "order.tableName",
           o."paymentType" as "order.paymentType",
           o."address" as "order.address",
           o."createdAt" as "order.createdAt",
@@ -713,6 +750,7 @@ export class OrderRepository
           a."createdAt" as "admin.createdAt",
           a."updatedAt" as "admin.updatedAt"
         FROM "Orders" o
+        LEFT JOIN "EstablishmentTables" t ON t.id = o."tableId"
         INNER JOIN "OrderProducts" op ON o.id = op."orderId"
         INNER JOIN "Products" p ON p.id = op."productId"
         LEFT JOIN "Users" u ON u.id = o."userId"
@@ -752,6 +790,8 @@ export class OrderRepository
           createdAt: row.order.createdAt,
           updatedAt: row.order.updatedAt,
           deliveryType: row.order.deliveryType,
+          tableId: row.order.tableId,
+          tableName: row.order.tableName,
           paymentType: row.order.paymentType,
           address: row.order.address,
           deliveryFee: row.order.deliveryFee,

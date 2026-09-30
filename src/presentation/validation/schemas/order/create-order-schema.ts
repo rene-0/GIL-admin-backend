@@ -1,6 +1,8 @@
+import { PG_BIGINT_POSITIVE } from '../custom/pg-big-int'
 import Joi from "joi"
 
 export const createOrderSchema = Joi.object({
+  tableId: PG_BIGINT_POSITIVE.allow(null),
   products: Joi.array()
     .items(
       Joi.object({
@@ -12,8 +14,8 @@ export const createOrderSchema = Joi.object({
     )
     .min(1)
     .required(),
-  contactId: Joi.string().required(),
+  contactId: PG_BIGINT_POSITIVE.optional(),
   address: Joi.string().allow(null, '').required(),
   paymentType: Joi.string().valid('money', 'card').required(),
-  deliveryType: Joi.string().valid('delivery', 'takeout').required(),
+  deliveryType: Joi.string().valid('delivery', 'takeout', 'dine_in').required(),
 })

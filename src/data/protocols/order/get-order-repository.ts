@@ -4,9 +4,7 @@ import { Order } from '../../../domain/models/entities/Order'
 import { User } from '../../../domain/models/entities/User'
 
 export interface GetOrderRepository {
-  getOrder: (
-    request: GetOrderRepository.Request,
-  ) => Promise<GetOrderRepository.Response>
+  getOrder: (request: GetOrderRepository.Request) => Promise<GetOrderRepository.Response>
 }
 
 export namespace GetOrderRepository {
@@ -17,13 +15,15 @@ export namespace GetOrderRepository {
     status: Order['status']
     user?: OrderUser
     admin?: OrderAdmin
+    table: EstalbeshimentTable | null
     contact?: OrderContact
-    deliveryType: 'delivery' | 'takeout'
+    deliveryType: 'delivery' | 'takeout' | 'dine_in'
     orderProducts: OrderProduct[]
     createdAt: string
     updatedAt: string
     paymentType: 'card' | 'money'
     address: string | null
+    tableId: string | null
     deliveryFee: number | null
   } | null
 
@@ -43,12 +43,14 @@ export namespace GetOrderRepository {
       createdAt: string
       updatedAt: string
       paymentType: 'card' | 'money'
-      deliveryType: 'delivery' | 'takeout'
+      deliveryType: 'delivery' | 'takeout' | 'dine_in'
       address: string | null
+      tableId: string | null
       deliveryFee: number | null
     }
     user?: OrderUser
     admin?: OrderAdmin
+    table: EstalbeshimentTable | null
     contact?: OrderContact
     orderProduct: {
       id: string
@@ -100,6 +102,14 @@ export namespace GetOrderRepository {
   type OrderIngredient = {
     id: string
     name: string
+    createdAt: string
+    updatedAt: string
+  }
+
+  type EstalbeshimentTable = {
+    id: string
+    name: string
+    active: boolean
     createdAt: string
     updatedAt: string
   }

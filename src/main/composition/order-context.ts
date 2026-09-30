@@ -1,3 +1,4 @@
+import { TableRepository } from '../../infrastructure/db/postgres/repositories/table-repository'
 import { CanCreateOrder } from '../../data/use-cases/can/can-create-order'
 import { CreateOrder } from '../../data/use-cases/order/create-order'
 import { DeleteOrder } from '../../data/use-cases/order/delete-order'
@@ -15,12 +16,13 @@ import { UpdateOrderController } from '../../presentation/controllers/http/order
 
 export const composeOrderContext = () => {
   const repository = new OrderRepository()
+  const tableRepository = new TableRepository()
   const configurationRepository = new ConfigurationRepository()
   return {
-    create: new CreateOrderController(new CreateOrder(repository, configurationRepository), new CanCreateOrder(new ContactsRepository(), repository)),
+    create: new CreateOrderController(new CreateOrder(repository, configurationRepository, tableRepository), new CanCreateOrder(new ContactsRepository(), repository)),
     list: new GetOrdersController(new GetOrders(repository)),
     get: new GetOrderController(new GetOrder(repository)),
-    update: new UpdateOrderController(new UpdateOrder(repository, repository, configurationRepository)),
+    update: new UpdateOrderController(new UpdateOrder(repository, repository, configurationRepository, tableRepository)),
     delete: new DeleteOrderController(new DeleteOrder(repository)),
   }
 }

@@ -10,13 +10,14 @@ export namespace CreateOrderRepository {
   export type Request = {
     userId?: string
     adminId?: string
+    tableId?: string | null
     products: Product[]
     status: Order['status']
     conversationId?: string
     contactId?: string
     paymentType: string
     address: string | null
-    deliveryType: 'delivery' | 'takeout'
+    deliveryType: 'delivery' | 'takeout' | 'dine_in'
     deliveryFee: number | null
   }
 

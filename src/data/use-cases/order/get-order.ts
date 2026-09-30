@@ -1,3 +1,4 @@
+import { EstablishmentTable } from '../../../domain/models/entities/EstablishmentTable'
 import { Admin } from "../../../domain/models/entities/Admin"
 import { Contact } from "../../../domain/models/entities/Contact"
 import { Ingredient } from "../../../domain/models/entities/Ingredient"
@@ -62,6 +63,9 @@ export class GetOrder implements IGetOrder {
             order.contact.updatedAt,
           )
         : undefined,
+      order.table
+        ? new EstablishmentTable(order.table.id, order.table.name, order.table.active, order.table.createdAt, order.table.updatedAt)
+        : null,
     )
   }
 }

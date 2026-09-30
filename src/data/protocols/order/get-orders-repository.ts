@@ -1,3 +1,4 @@
+import { GetTableRepository } from '../table/get-table-repository'
 import { Admin } from '../../../domain/models/entities/Admin'
 import { Contact } from '../../../domain/models/entities/Contact'
 import { User } from '../../../domain/models/entities/User'
@@ -26,13 +27,15 @@ export namespace GetOrdersRepository {
     status: 'canceled' | 'pending' | 'accepted' | 'done'
     user?: OrderUser
     admin?: OrderAdmin
+    table: GetTableRepository.Response
     contact?: OrderContact
     orderProducts: OrderProduct[]
     createdAt: string
     updatedAt: string
     paymentType: 'card' | 'money'
-    deliveryType: 'delivery' | 'takeout'
+    deliveryType: 'delivery' | 'takeout' | 'dine_in'
     address: string | null
+    tableId: string | null
     deliveryFee: number | null
   }
 
@@ -52,12 +55,14 @@ export namespace GetOrdersRepository {
       createdAt: string
       updatedAt: string
       paymentType: 'card' | 'money'
-      deliveryType: 'delivery' | 'takeout'
+      deliveryType: 'delivery' | 'takeout' | 'dine_in'
       address: string | null
+      tableId: string | null
       deliveryFee: number | null
     }
     user?: OrderUser
     admin?: OrderAdmin
+    table: GetTableRepository.Response
     contact?: OrderContact
     orderProduct: {
       id: string

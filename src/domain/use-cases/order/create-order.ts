@@ -8,7 +8,8 @@ export namespace ICreateOrder {
   export type Request = {
     adminId?: string
     conversationId?: string
-    contactId: string
+    contactId?: string
+    tableId?: string | null
     products: Array<{
       id: string
       quantity: number
@@ -16,7 +17,7 @@ export namespace ICreateOrder {
     }>
     paymentType: string
     address: string | null
-    deliveryType: 'delivery' | 'takeout'
+    deliveryType: 'delivery' | 'takeout' | 'dine_in'
   }
 
   export type Response = Order | undefined

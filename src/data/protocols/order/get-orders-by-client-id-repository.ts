@@ -16,9 +16,11 @@ export namespace GetOrdersByContactIdRepository {
     user?: OrderUser
     admin?: OrderAdmin
     orderProducts: OrderProduct[]
-    deliveryType: 'delivery' | 'takeout'
+    deliveryType: 'delivery' | 'takeout' | 'dine_in'
     paymentType: 'card' | 'money'
     address: string | null
+    tableId: string | null
+    tableName: string | null
     deliveryFee: number | null
     createdAt: string
     updatedAt: string
@@ -40,6 +42,8 @@ export namespace GetOrdersByContactIdRepository {
       deliveryType: Order['deliveryType']
       paymentType: Order['paymentType']
       address: Order['address']
+      tableId: string | null
+      tableName: string | null
       deliveryFee: number | null
       createdAt: string
       updatedAt: string

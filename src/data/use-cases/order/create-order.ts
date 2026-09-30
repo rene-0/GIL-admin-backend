@@ -1,3 +1,5 @@
+import { EstablishmentTable } from '../../../domain/models/entities/EstablishmentTable'
+import { ApplicationError } from '../../../domain/errors/application-error'
 import { Admin } from '../../../domain/models/entities/Admin'
 import { Contact } from '../../../domain/models/entities/Contact'
 import { Ingredient } from '../../../domain/models/entities/Ingredient'
@@ -10,16 +12,33 @@ import { SocketIoHelper } from '../../../presentation/helpers/SocketIoHelper'
 import { GetConfigurationRepository } from '../../protocols/configuration/get-configuration-repository'
 import { CreateOrderRepository } from '../../protocols/order/create-order-repository'
 import { GetOrderRepository } from '../../protocols/order/get-order-repository'
+import { GetTableRepository } from '../../protocols/table/get-table-repository'
 
 export class CreateOrder implements ICreateOrder {
   constructor(
     private readonly orderRepository: CreateOrderRepository &
       GetOrderRepository,
     private readonly getConfigurationRepository: GetConfigurationRepository,
+    private readonly getTableRepository: GetTableRepository,
   ) {}
   async createOrder(
     request: ICreateOrder.Request,
   ): Promise<ICreateOrder.Response> {
+    if (!request.adminId && (request.tableId != null || request.deliveryType === 'dine_in')) {
+      throw new ApplicationError('AI_TABLE_ASSIGNMENT_FORBIDDEN', 'Apenas um atendente pode atribuir mesas.')
+    }
+    if (request.tableId != null && request.deliveryType !== 'dine_in') {
+      throw new ApplicationError('INVALID_ORDER_TABLE', 'Mesa exige consumo no local.')
+    }
+    if (request.tableId != null) {
+      const table = await this.getTableRepository.getTable({ id: request.tableId })
+      if (!table) {
+        throw new ApplicationError('TABLE_NOT_FOUND', 'Mesa não encontrada.')
+      }
+      if (!table.active) {
+        throw new ApplicationError('TABLE_UNAVAILABLE', 'Mesa inativa.')
+      }
+    }
     const configuration =
       await this.getConfigurationRepository.getConfiguration()
     const deliveryFee =
@@ -33,7 +52,8 @@ export class CreateOrder implements ICreateOrder {
       products: request.products,
       conversationId: request?.conversationId,
       contactId: request?.contactId,
-      address: request.address,
+      address: request.deliveryType === 'dine_in' ? null : request.address,
+      tableId: request.tableId ?? null,
       paymentType: request.paymentType,
       deliveryType: request.deliveryType,
       deliveryFee,
@@ -118,6 +138,9 @@ export class CreateOrder implements ICreateOrder {
             order.contact.updatedAt,
           )
         : undefined,
+      order.table
+        ? new EstablishmentTable(order.table.id, order.table.name, order.table.active, order.table.createdAt, order.table.updatedAt)
+        : null,
     )
 
     SocketIoHelper.instance.io.emit('new-order', orderModel.toJson())
