@@ -13,7 +13,7 @@ import { UpdateProductController } from '../../presentation/controllers/http/pro
 export const composeProductContext = () => {
   const repository = new ProductRepository()
   return {
-    create: new CreateProductController(new CreateProduct(repository, repository)),
+    create: new CreateProductController(new CreateProduct(repository)),
     list: new GetProductsController(new GetProducts(repository)),
     get: new GetProductController(new GetProduct(repository)),
     update: new UpdateProductController(new UpdateProduct(repository)),

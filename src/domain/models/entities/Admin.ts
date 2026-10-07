@@ -1,19 +1,12 @@
-import { Date } from "../value-objects/Date"
-
 export class Admin {
-  private readonly _createdAt: Date
-  private readonly _updatedAt: Date
   constructor(
     private readonly _id: string,
     private readonly _name: string,
     private readonly _email: string,
     private readonly _password: string,
-    readonly createdAtString: string,
-    readonly updatedAtString: string,
-  ) {
-    this._createdAt = new Date(createdAtString)
-    this._updatedAt = new Date(updatedAtString)
-  }
+    private readonly _createdAt: string,
+    private readonly _updatedAt: string,
+  ) {}
 
   get id() {
     return this._id
@@ -43,8 +36,8 @@ export class Admin {
     return {
       name: this.name,
       email: this.email,
-      createdAt: this.createdAt.formattedDate,
-      updatedAt: this.updatedAt.formattedDate,
+      createdAt: this.createdAt,
+      updatedAt: this.updatedAt,
     }
   }
 }

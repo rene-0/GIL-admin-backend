@@ -1,6 +1,8 @@
 import { ApplicationErrorCode } from '../../domain/errors/application-error-code'
 
 export const httpErrorCatalog = {
+  INSUFFICIENT_STOCK: { statusCode: 409, message: 'Estoque insuficiente para aceitar o pedido.' },
+  INVALID_ORDER_TRANSITION: { statusCode: 409, message: 'Esta alteração não é permitida no estado atual do pedido.' },
   VALIDATION_ERROR: { statusCode: 400, message: 'Confira os dados informados.' },
   DUPLICATE_PRODUCT_INGREDIENT: { statusCode: 400, message: 'Um ingrediente foi informado mais de uma vez no produto.' },
   ORDER_CANNOT_BE_CREATED: { statusCode: 400, message: 'Não foi possível criar o pedido com os dados informados.' },

@@ -1,3 +1,4 @@
+import { OrderProductInput } from './order-product-input'
 import { Order } from "../../models/entities/Order"
 
 export interface IUpdateOrder {
@@ -7,7 +8,9 @@ export interface IUpdateOrder {
 export namespace IUpdateOrder {
   export type Request = {
     orderId: string
+    adminId: string
     status?: Order["status"]
+    returnToStock?: boolean
     contactId?: string
     products?: Product[]
     paymentType?: string
@@ -15,11 +18,7 @@ export namespace IUpdateOrder {
     deliveryType?: "delivery" | "takeout"
   }
 
-  type Product = {
-    id: string
-    quantity: number
-    ingredients: string[]
-  }
+  type Product = OrderProductInput
 
   export type Response = Order | null
 }

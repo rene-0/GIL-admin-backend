@@ -1,21 +1,19 @@
-import { Date } from "../value-objects/Date"
 import { Ingredient } from "./Ingredient"
+import { RecipeIngredient, StockProduct } from '../../stock/order-consumption'
 
 export class Product {
-  private readonly _createdAt: Date
-  private readonly _updatedAt: Date
   constructor(
     private readonly _id: string,
     private readonly _name: string,
     private readonly _price: number,
     private readonly _ingredients: Ingredient[],
-    _createdAtString: string,
-    _updatedAtString: string,
+    private readonly _createdAt: string,
+    private readonly _updatedAt: string,
     private readonly _active: boolean,
-  ) {
-    this._createdAt = new Date(_createdAtString)
-    this._updatedAt = new Date(_updatedAtString)
-  }
+    private readonly _type?: StockProduct['type'],
+    private readonly _stockItemId: string | null = null,
+    private readonly _recipe: RecipeIngredient[] = [],
+  ) {}
   get id() {
     return this._id
   }
@@ -31,6 +29,15 @@ export class Product {
   get ingredients() {
     return this._ingredients
   }
+  get type() {
+    return this._type
+  }
+  get stockItemId() {
+    return this._stockItemId
+  }
+  get recipe() {
+    return this._recipe
+  }
   get createdAt() {
     return this._createdAt
   }
@@ -44,9 +51,12 @@ export class Product {
       name: this.name,
       price: this.price,
       active: this.active,
+      type: this.type,
+      stockItemId: this.stockItemId,
+      recipe: this.recipe,
       ingredients: this.ingredients.map((ingredient) => ingredient.toJson()),
-      createdAt: this.createdAt.formattedDate,
-      updatedAt: this.updatedAt.formattedDate,
+      createdAt: this.createdAt,
+      updatedAt: this.updatedAt,
     }
   }
 }

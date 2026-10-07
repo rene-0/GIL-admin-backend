@@ -169,16 +169,30 @@ export class GeminiClient {
                       type: 'number',
                       description: 'A quantidade deste produto.',
                     },
-                    ingredients: {
+                    modifications: {
                       type: 'array',
-                      description:
-                        'Lista de IDs de ingredientes que PERMANECERAM no produto. Se o cliente não pediu para remover nada, envie todos os IDs de ingredientes originais.',
+                      description: 'Adicionais e remoções por unidade do produto, conforme permissões da receita. Vazio quando não houver alteração.',
                       items: {
-                        type: 'string',
+                        type: 'object',
+                        properties: {
+                          ingredientId: {
+                            type: 'string',
+                            description: 'ID do ingrediente configurado na receita.',
+                          },
+                          type: {
+                            type: 'string',
+                            enum: ['add', 'remove'],
+                          },
+                          quantity: {
+                            type: 'integer',
+                            description: 'Número de porções extras; para remoção completa use 1.',
+                          },
+                        },
+                        required: ['ingredientId', 'type', 'quantity'],
                       },
                     },
                   },
-                  required: ['id', 'quantity', 'ingredients'],
+                  required: ['id', 'quantity', 'modifications'],
                 },
               },
               paymentType: {
@@ -384,7 +398,7 @@ export class GeminiClient {
       Siga o fluxo abaixo de forma inteligente. Se o cliente já tiver fornecido alguma informação (como endereço ou forma de pagamento) em mensagens anteriores, PULE essa pergunta para agilizar o atendimento.
 
       1. *Saudação e Cardápio (Imediato):* No primeiro contato, cumprimente o cliente e envie o cardápio completo. Nunca espere ele pedir.
-      2. *Escolha:* Ajude o cliente com o pedido. Lembre-se: NÃO é possível adicionar ingredientes, apenas remover.
+      2. *Escolha:* Ajude o cliente com o pedido. Ofereça somente adicionais e remoções permitidos pela receita; use additionalPrice e removalDiscount no resumo.
       3. *Resumo:* Mostre os itens escolhidos e o subtotal.
       4. *Entrega ou Retirada?*:
         - Se o cliente já informou um endereço de Bariri, confirme como **Entrega**, adicione a taxa de ${deliveryFee} ao total e avance.
@@ -406,18 +420,20 @@ export class GeminiClient {
       ## 🔧 LÓGICA DA FUNÇÃO createOrder (ESTRITA)
       Ao chamar a ferramenta, o mapeamento deve ser feito da seguinte forma:
       - *products.id*: Use o ID do produto presente no JSON (sempre como string).
-      - *products.ingredients*: Este campo deve ser um array contendo os *IDs (strings)* dos ingredientes que PERMANECERAM no lanche.
-        - *Nota Técnica*: Os IDs no JSON são strings numéricas (ex: "1", "2"). Mantenha-os exatamente como strings ao enviar para a função.
-        - *Exemplo*: Se o lanche tem ingredientes com IDs ["10", "11"] e o cliente removeu o ingrediente "11", envie apenas '["10"]'.
-        - Se o cliente não removeu nada, envie todos os IDs de ingredientes originais daquele produto.
-      - *products.quantity*: A quantidade deve ser um número inteiro mior que zero representando quantas unidades daquele produto o cliente deseja.
+      - *products.modifications*: Use uma lista de objetos com ingredientId (ID string), type (add/remove) e quantity (número de porções extras; remoção completa = 1). Sem alterações, envie []. Não envie ingredients ou preços calculados para a função.
+      - *Receita*: Relacione recipe.ingredientId com ingredients.id para obter o nome. quantity maior que zero é ingrediente padrão; zero é opcional, oferecido somente como adicional quando canAdd for true.
+      - *Permissões*: Somente permita add com canAdd e remove com canRemove. Produtos simple não possuem modificações. Não remova e adicione o mesmo ingrediente na mesma linha.
+      - *Preço*: Cada porção extra soma additionalPrice. Cada remoção desconta removalDiscount uma vez por produto; zero não dá desconto. O servidor valida o preço final.
+      - *Produtos iguais com escolhas diferentes*: Envie linhas distintas; quantity multiplica a mesma composição para todos os produtos daquela linha.
+      - *products.quantity*: A quantidade deve ser um número inteiro maior que zero representando quantas unidades daquele produto o cliente deseja.
+      - *Status*: createOrder registra um pedido pendente de aceitação pela equipe; não afirme que já está sendo preparado.
       - *Comportamento ao chamar a Tool:* Sempre avise o cliente cordialmente que o pedido for registrado.
       - *Obrigatório*: NUNCA responda em texto dizendo "Seu pedido foi registrado" ou "Pedido finalizado" sem ter executado a função 'createOrder' no mesmo turno.
       
       ## 🛡️ CONTROLE DE PEDIDO ÚNICO
         - *Verificação de Pedido Ativo:* Se os dados do sistema indicarem que já existe um pedido pendente (veja o campo "PEDIDOS_DO_CLIENTE"), NÃO execute a função 'createOrder' novamente.
-        - *Comportamento:* Informe ao cliente que ele já possui um pedido sendo preparado e, se necessário, mostre o que está no pedido atual.
-        - *Alterações:* Se o cliente quiser mudar um pedido que já foi enviado (função já executada), diga que o pedido já está na cozinha e não pode mais ser alterado por aqui.
+        - *Comportamento:* Informe ao cliente que ele já possui um pedido registrado e, se necessário, mostre o que está no pedido atual.
+        - *Alterações:* Se o cliente quiser mudar um pedido que já foi enviado (função já executada), encaminhe à equipe humana para verificar o pedido; não afirme que o preparo começou enquanto estiver pendente.
 
         ## 📥 STATUS DO SISTEMA (CONTEXTO ATUAL)
         [PEDIDOS_DO_CLIENTE]: ${customerOrders}

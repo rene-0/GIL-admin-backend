@@ -11,7 +11,6 @@ export = {
       },
       orderId: {
         type: DataTypes.BIGINT,
-        autoIncrement: true,
         allowNull: false,
         references: {
           model: "Orders", // nome da tabela, não o nome do modelo
@@ -20,7 +19,6 @@ export = {
       },
       productId: {
         type: DataTypes.BIGINT,
-        autoIncrement: true,
         allowNull: false,
         references: {
           model: "Products", // nome da tabela, não o nome do modelo
@@ -31,8 +29,8 @@ export = {
         type: DataTypes.INTEGER,
         allowNull: false,
       },
-      paidPrice: {
-        type: DataTypes.FLOAT,
+      pricePaid: {
+        type: DataTypes.DECIMAL(12, 2),
         allowNull: false,
       },
       createdAt: {
@@ -46,6 +44,11 @@ export = {
         defaultValue: Sequelize.literal("CURRENT_TIMESTAMP"),
       },
     })
+    await queryInterface.sequelize.query(`
+      ALTER TABLE "OrderProducts"
+        ADD CONSTRAINT order_products_quantity_positive CHECK (quantity > 0),
+        ADD CONSTRAINT order_products_price_paid_nonnegative CHECK ("pricePaid" >= 0)
+    `)
   },
 
   down: async (queryInterface: QueryInterface) => {

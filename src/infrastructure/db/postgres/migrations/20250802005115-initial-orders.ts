@@ -40,8 +40,13 @@ export = {
         allowNull: false,
       },
       deliveryFee: {
-        type: DataTypes.DECIMAL,
+        type: DataTypes.DECIMAL(12, 2),
         allowNull: true,
+      },
+      returnToStock: {
+        type: DataTypes.BOOLEAN,
+        allowNull: true,
+        defaultValue: null,
       },
       address: {
         type: DataTypes.STRING,
@@ -76,6 +81,10 @@ export = {
         defaultValue: Sequelize.literal("CURRENT_TIMESTAMP"),
       },
     })
+    await queryInterface.sequelize.query(`
+      ALTER TABLE "Orders"
+        ADD CONSTRAINT orders_delivery_fee_nonnegative CHECK ("deliveryFee" >= 0)
+    `)
   },
 
   down: async (queryInterface: QueryInterface) => {
