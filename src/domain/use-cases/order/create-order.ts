@@ -1,3 +1,4 @@
+import { OrderProductInput } from './order-product-input'
 import { Order } from '../../models/entities/Order'
 
 export interface ICreateOrder {
@@ -9,11 +10,7 @@ export namespace ICreateOrder {
     adminId?: string
     conversationId?: string
     contactId: string
-    products: Array<{
-      id: string
-      quantity: number
-      ingredients: string[]
-    }>
+    products: OrderProductInput[]
     paymentType: string
     address: string | null
     deliveryType: 'delivery' | 'takeout'

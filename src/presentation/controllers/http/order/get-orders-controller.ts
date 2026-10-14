@@ -1,3 +1,4 @@
+import { Order } from '../../../../domain/models/entities/Order'
 import { IGetOrders } from '../../../../domain/use-cases/order/get-orders'
 import { ok } from '../../../helpers/http-response'
 import { HttpResponse, HttpRequest as Request } from '../../../protocols/http/http'
@@ -25,79 +26,20 @@ export class GetOrdersController implements HttpController {
 }
 
 export namespace GetOrdersController {
-  export type HttpRequest = Request<any, any, any, { offset?: number; limit?: number }>
+  export type HttpRequest = Request<any, any, any, Query>
+
+  type Query = {
+    offset?: string
+    limit?: string
+  }
 
   export type Response = {
-    data: OrderJson[]
-    pagination: Pagination
-  }
-
-  type Pagination = {
-    total: number
-    offset: number
-    limit: number
-    pages: number
-  }
-
-  type OrderJson = {
-    id: string
-    status: string
-    admin?: Admin
-    user?: User
-    contact?: Contact
-    total: number
-    orderProducts: OrderProducts[]
-    createdAt: string
-    updatedAt: string
-  }
-
-  type OrderProducts = {
-    id: string
-    orderId: string
-    product: Product
-    quantity: number
-    paidPrice: number
-    createdAt: string
-    updatedAt: string
-  }
-
-  type Product = {
-    id: string
-    name: string
-    price: number
-    ingredients: Ingredient[]
-    createdAt: string
-    updatedAt: string
-  }
-
-  type Ingredient = {
-    id: string
-    name: string
-    createdAt: string
-    updatedAt: string
-  }
-
-  type Admin = {
-    name: string
-    email: string
-    createdAt: string
-    updatedAt: string
-  }
-
-  type User = {
-    id: string
-    name: string
-    email: string
-    phoneNumber: string
-    createdAt: string
-    updatedAt: string
-  }
-
-  type Contact = {
-    id: string
-    name: string
-    phoneNumber: string
-    createdAt: string
-    updatedAt: string
+    data: Array<ReturnType<Order['toJson']>>
+    pagination: {
+      total: number
+      offset: number
+      limit: number
+      pages: number
+    }
   }
 }

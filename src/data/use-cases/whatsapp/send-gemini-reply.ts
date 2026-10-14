@@ -76,7 +76,7 @@ export class SendGeminiReply implements ISendGeminiReply {
       .join('\n')
 
     const createdOrder = generatedResponse.some((part) => part.functionCall?.name === 'createOrder')
-    return textResponse || (createdOrder ? 'Seu pedido já foi registrado e está sendo preparado na cozinha.' : '')
+    return textResponse || (createdOrder ? 'Seu pedido foi registrado e aguarda confirmação da equipe.' : '')
   }
 
   private async sendAutomaticMessage(

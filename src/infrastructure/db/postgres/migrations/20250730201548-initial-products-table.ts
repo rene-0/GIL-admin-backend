@@ -14,8 +14,21 @@ export = {
         allowNull: false,
       },
       price: {
-        type: DataTypes.FLOAT,
+        type: DataTypes.DECIMAL(12, 2),
         allowNull: false,
+      },
+      type: {
+        type: DataTypes.STRING,
+        allowNull: false,
+      },
+      stockItemId: {
+        type: DataTypes.BIGINT,
+        allowNull: true,
+        references: {
+          model: "StockItems",
+          key: "id",
+        },
+        onDelete: "RESTRICT",
       },
       active: {
         type: DataTypes.BOOLEAN,
@@ -33,6 +46,14 @@ export = {
         defaultValue: Sequelize.literal("CURRENT_TIMESTAMP"),
       },
     })
+    await queryInterface.sequelize.query(`
+      ALTER TABLE "Products"
+        ADD CONSTRAINT products_price_nonnegative CHECK (price >= 0),
+        ADD CONSTRAINT products_stock_type CHECK (
+          (type = 'simple' AND "stockItemId" IS NOT NULL)
+          OR (type = 'composed' AND "stockItemId" IS NULL)
+        )
+    `)
   },
 
   down: async (queryInterface: QueryInterface) => {
