@@ -1,3 +1,5 @@
+import { OrderProductConsumption } from './OrderProductConsumption'
+import { OrderProductModification } from './OrderProductModification'
 import { Product } from './Product'
 
 export class OrderProduct {
@@ -6,10 +8,14 @@ export class OrderProduct {
     private readonly _orderId: string,
     private readonly _product: Product,
     private readonly _quantity: number,
-    private readonly _paidPrice: number,
+    private readonly _pricePaid: number,
     private readonly _createdAt: string,
     private readonly _updatedAt: string,
-  ) {}
+    private readonly _modifications: OrderProductModification[] = [],
+    private readonly _consumptions: OrderProductConsumption[] = [],
+  ) {
+    this._pricePaid = Number(_pricePaid)
+  }
 
   get id(): string {
     return this._id
@@ -27,8 +33,16 @@ export class OrderProduct {
     return this._quantity
   }
 
-  get paidPrice(): number {
-    return this._paidPrice
+  get pricePaid(): number {
+    return this._pricePaid
+  }
+
+  get modifications(): OrderProductModification[] {
+    return this._modifications
+  }
+
+  get consumptions(): OrderProductConsumption[] {
+    return this._consumptions
   }
 
   get createdAt(): string {
@@ -45,7 +59,9 @@ export class OrderProduct {
       orderId: this.orderId,
       product: this.product.toJson(),
       quantity: this.quantity,
-      paidPrice: this._paidPrice,
+      pricePaid: this.pricePaid,
+      modifications: this.modifications,
+      consumptions: this.consumptions,
       createdAt: this.createdAt,
       updatedAt: this.updatedAt,
     }

@@ -1,3 +1,4 @@
+import { OrderProductInput } from '../../../domain/use-cases/order/order-product-input'
 import { Order } from '../../../domain/models/entities/Order'
 
 export interface CreateOrderRepository {
@@ -21,11 +22,7 @@ export namespace CreateOrderRepository {
     deliveryFee: number | null
   }
 
-  type Product = {
-    id: string
-    quantity: number
-    ingredients: string[]
-  }
+  type Product = OrderProductInput
 
   export type Response = {
     id: string

@@ -1,4 +1,5 @@
 import { ApplicationError } from '../../../../domain/errors/application-error'
+import { Product } from '../../../../domain/models/entities/Product'
 import { IGetProduct } from '../../../../domain/use-cases/product/get-product'
 import { ok } from '../../../helpers/http-response'
 import { HttpRequest, HttpResponse } from '../../../protocols/http/http'
@@ -9,33 +10,15 @@ export class GetProductController implements HttpController {
 
   async handle(request: GetProductController.Request): Promise<HttpResponse<GetProductController.Response>> {
     const { id } = request.params
-
     const product = await this.getProduct.getProduct({ id })
     if (!product) {
       throw new ApplicationError('PRODUCT_NOT_FOUND', 'O produto não existe.')
     }
-
     return ok(product.toJson())
   }
 }
 
 export namespace GetProductController {
   export type Request = HttpRequest<{ id: string }>
-
-  export type Response = {
-    id: string
-    name: string
-    price: number
-    active: boolean
-    ingredients: Ingredient[]
-    createdAt: string
-    updatedAt: string
-  }
-
-  type Ingredient = {
-    id: string
-    name: string
-    createdAt: string
-    updatedAt: string
-  }
+  export type Response = ReturnType<Product['toJson']>
 }

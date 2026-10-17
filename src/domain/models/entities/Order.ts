@@ -1,27 +1,28 @@
-import { normalizeDecimalToNumber } from "../../../infrastructure/db/postgres/helpers/normalize-decimal"
-import { Admin } from "./Admin"
-import { Contact } from "./Contact"
-import { EstablishmentTable } from "./EstablishmentTable"
-import { OrderProduct } from "./OrderProduct"
-import { User } from "./User"
+import { scaled } from '../../stock/order-consumption'
+import { Admin } from './Admin'
+import { Contact } from './Contact'
+import { EstablishmentTable } from './EstablishmentTable'
+import { OrderProduct } from './OrderProduct'
+import { User } from './User'
 
 export class Order {
   constructor(
     private readonly _id: string,
-    private readonly _status: "canceled" | "pending" | "accepted" | "done",
+    private readonly _status: 'canceled' | 'pending' | 'accepted' | 'done',
     private readonly _orderProducts: OrderProduct[],
     private readonly _createdAt: string,
     private readonly _updatedAt: string,
-    private readonly _paymentType: "card" | "money",
+    private readonly _paymentType: 'card' | 'money',
     private readonly _address: string | null,
-    private readonly _deliveryType: "delivery" | "takeout" | "dine_in",
+    private readonly _deliveryType: 'delivery' | 'takeout' | 'dine_in',
     private readonly _deliveryFee: number | null,
     private readonly _user?: User,
     private readonly _admin?: Admin,
     private readonly _contact?: Contact,
     private readonly _table: EstablishmentTable | null = null,
+    private readonly _returnToStock: boolean | null = null,
   ) {
-    this._deliveryFee = normalizeDecimalToNumber(_deliveryFee)
+    this._deliveryFee = _deliveryFee === null || _deliveryFee === undefined ? null : Number(_deliveryFee)
   }
 
   get id() {
@@ -68,20 +69,21 @@ export class Order {
   get total() {
     let total = 0
     this._orderProducts.forEach((orderProduct) => {
-      total += orderProduct.product.price * orderProduct.quantity
+      total += scaled(orderProduct.pricePaid, 100) * orderProduct.quantity
     })
 
-    if (this._deliveryType === "delivery" && this._deliveryFee !== null && this._deliveryFee !== undefined) {
-      total += this._deliveryFee
+    if (this._deliveryType === 'delivery' && this._deliveryFee !== null && this._deliveryFee !== undefined) {
+      total += scaled(this._deliveryFee, 100)
     }
 
-    return total
+    return total / 100
   }
 
   toJson() {
     return {
       id: this._id,
       status: this._status,
+      returnToStock: this._returnToStock,
       user: this._user?.toJson(),
       admin: this._admin?.toJson(),
       contact: this._contact?.toJson(),

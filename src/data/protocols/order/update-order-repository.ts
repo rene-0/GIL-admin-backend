@@ -1,3 +1,4 @@
+import { OrderProductInput } from '../../../domain/use-cases/order/order-product-input'
 import { Order } from '../../../domain/models/entities/Order'
 
 export interface UpdateOrderRepository {
@@ -7,21 +8,19 @@ export interface UpdateOrderRepository {
 }
 
 export namespace UpdateOrderRepository {
-  export type Product = {
-    id: string
-    quantity: number
-    ingredients: string[]
-  }
+  type Product = OrderProductInput
 
   export type Request = {
     orderId: string
+    adminId: string
     status?: Order['status']
+    returnToStock?: boolean
     contactId?: string
     tableId?: string | null
     products?: Product[]
     paymentType?: string
     address?: string | null
-    deliveryType?: string
+    deliveryType?: 'delivery' | 'takeout' | 'dine_in'
     deliveryFee?: number | null
   }
 

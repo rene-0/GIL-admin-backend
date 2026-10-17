@@ -1,4 +1,5 @@
 import { Order } from '../../models/entities/Order'
+import { OrderProductInput } from './order-product-input'
 
 export interface ICreateOrder {
   createOrder: (request: ICreateOrder.Request) => Promise<ICreateOrder.Response>
@@ -10,11 +11,7 @@ export namespace ICreateOrder {
     conversationId?: string
     contactId?: string
     tableId?: string | null
-    products: Array<{
-      id: string
-      quantity: number
-      ingredients: string[]
-    }>
+    products: OrderProductInput[]
     paymentType: string
     address: string | null
     deliveryType: 'delivery' | 'takeout' | 'dine_in'

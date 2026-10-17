@@ -1,4 +1,5 @@
 import { Product } from "../../models/entities/Product"
+import { RecipeIngredient, StockProduct } from '../../stock/order-consumption'
 
 export interface IUpdateProduct {
   updateProduct: (request: IUpdateProduct.Request) => Promise<IUpdateProduct.Response>
@@ -10,7 +11,9 @@ export namespace IUpdateProduct {
     name?: string
     price?: number
     active?: boolean
-    ingredientIds?: string[]
+    type?: StockProduct['type']
+    stockItemId?: string | null
+    recipe?: RecipeIngredient[]
   }
 
   export type Response = Product | null

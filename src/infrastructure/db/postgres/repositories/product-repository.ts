@@ -1,294 +1,271 @@
 import { QueryTypes, Transaction } from 'sequelize'
-import { AddProductIngredientRepository } from '../../../../data/protocols/product/add-product-ingredient-repository'
 import { CreateProductRepository } from '../../../../data/protocols/product/create-product-repository'
 import { DeleteProductRepository } from '../../../../data/protocols/product/delete-product-repository'
 import { GetProductRepository } from '../../../../data/protocols/product/get-product-repository'
 import { GetProductsRepository } from '../../../../data/protocols/product/get-products-repository'
+import { ProductRecord } from '../../../../data/protocols/product/product-record'
 import { UpdateProductRepository } from '../../../../data/protocols/product/update-product-repository'
+import { ApplicationError } from '../../../../domain/errors/application-error'
+import { calculateConsumption, RecipeIngredient, StockProduct } from '../../../../domain/stock/order-consumption'
 import { SequelizeHelper } from '../helpers/sequelize-helper'
 
+type ProductRow = Omit<ProductRecord, 'ingredients' | 'recipe'> & {
+  ingredient: ProductRecord['ingredients'][number]
+  recipe: RecipeIngredient
+}
+
 export class ProductRepository
-  implements GetProductRepository, GetProductsRepository, CreateProductRepository, UpdateProductRepository, DeleteProductRepository, AddProductIngredientRepository
+  implements GetProductRepository, GetProductsRepository, CreateProductRepository, UpdateProductRepository, DeleteProductRepository
 {
   constructor(private readonly sequelize = SequelizeHelper.instance.sequelize) {}
-  async getProducts({ limit = undefined, offset = undefined, name = undefined, ids = undefined, active = undefined }: GetProductsRepository.Request): Promise<GetProductsRepository.Response> {
-    const conditions: string[] = []
-    const replacements: any = {}
 
+  private filters({ active, name, ids }: GetProductsRepository.Request) {
+    const conditions: string[] = []
+    const replacements: Record<string, any> = {}
     if (active !== undefined) {
-      conditions.push(`p.active = :active`)
+      conditions.push('p.active = :active')
       replacements.active = active
     }
-
     if (name) {
-      conditions.push(`lower(p.name) like :name`)
+      conditions.push('lower(p.name) like :name')
       replacements.name = `%${name.trim().toLowerCase()}%`
     }
-
-    if (ids && ids.length > 0) {
-      conditions.push(`p.id IN (:ids)`)
+    if (ids !== undefined) {
+      conditions.push(ids.length ? 'p.id IN (:ids)' : 'FALSE')
       replacements.ids = ids
     }
+    return { where: conditions.length ? `WHERE ${conditions.join(' AND ')}` : '', replacements }
+  }
 
-    const countFilterSql = conditions.length > 0 ? `where ${conditions.join(' AND ')}` : ''
-    const countSql = `
-      select count(distinct p.id) as total
-      from "Products" p
-      ${countFilterSql}
-    `
-
-    const countResult = await this.sequelize.query<{ total: number }>(countSql, {
-      replacements,
-      type: QueryTypes.SELECT,
-      plain: true,
-    })
-
-    const hasPagination = limit !== undefined && offset !== undefined
-    const paginationSql = hasPagination ? 'limit :limit offset :offset' : ''
-    const searchSql = conditions.length > 0 ? `where ${conditions.join(' AND ')}` : ''
-
-    const products = await this.sequelize.query<GetProductsRepository.QueryResponse>(
+  private async readProducts(request: GetProductsRepository.Request, transaction?: Transaction): Promise<ProductRecord[]> {
+    const { where, replacements } = this.filters(request)
+    const pagination = request.limit !== undefined ? 'LIMIT :limit OFFSET :offset' : ''
+    const rows = await this.sequelize.query<ProductRow>(
       `
-      select
-        p.id,
-        p.name,
-        p.price,
-        p.active,
-        i.id as "ingredient.id",
-        i.name as "ingredient.name",
-        i."createdAt" as "ingredient.createdAt",
-        i."updatedAt" as "ingredient.updatedAt",
-        p."createdAt",
-        p."updatedAt"
-      from (
-        select *
-        from "Products" p
-        ${searchSql}
-        order by "createdAt" desc
-        ${paginationSql}
+      SELECT p.id, p.name, p.price, p.active, p.type, p."stockItemId", p."createdAt", p."updatedAt",
+        i.id AS "ingredient.id", i.name AS "ingredient.name",
+        i."createdAt" AS "ingredient.createdAt", i."updatedAt" AS "ingredient.updatedAt",
+        pi."ingredientId" AS "recipe.ingredientId", pi."stockItemId" AS "recipe.stockItemId",
+        pi.quantity AS "recipe.quantity", pi."canAdd" AS "recipe.canAdd", pi."canRemove" AS "recipe.canRemove",
+        pi."additionalQuantity" AS "recipe.additionalQuantity", pi."additionalPrice" AS "recipe.additionalPrice",
+        pi."removalDiscount" AS "recipe.removalDiscount"
+      FROM (
+        SELECT * FROM "Products" p ${where}
+        ORDER BY p."createdAt" DESC, p.id DESC ${pagination}
       ) p
-      left join "ProductsIngredients" pi on pi."productId" = p.id
-      left join "Ingredients" i on i.id = pi."ingredientId"
-      order by p."createdAt" desc
-    `, // Order by has to match the order in the subquery to ensure correct pagination when joining with ingredients
+      LEFT JOIN "ProductIngredients" pi ON pi."productId" = p.id
+      LEFT JOIN "Ingredients" i ON i.id = pi."ingredientId"
+      ORDER BY p."createdAt" DESC, p.id DESC, pi.id
+    `,
       {
-        replacements: {
-          ...replacements,
-          limit: limit,
-          offset: offset,
-        },
+        replacements: { ...replacements, limit: request.limit, offset: request.offset ?? 0 },
         type: QueryTypes.SELECT,
         nest: true,
+        transaction,
       },
     )
-
-    if (!products || !Array.isArray(products) || products.length === 0) {
-      return {
-        data: [],
-        total: countResult?.total || 0,
-        offset: offset,
-        limit: limit,
-      }
-    }
-
-    const productsMap = new Map<string, GetProductsRepository.Response['data'][number]>()
-    for (const row of products) {
-      const productId = row.id
-      if (!productsMap.has(productId)) {
-        productsMap.set(productId, {
+    const products = new Map<string, ProductRecord>()
+    for (const row of rows) {
+      if (!products.has(row.id)) {
+        products.set(row.id, {
           id: row.id,
           name: row.name,
-          price: row.price,
+          price: Number(row.price),
           active: row.active,
+          type: row.type,
+          stockItemId: row.stockItemId,
           ingredients: [],
+          recipe: [],
           createdAt: row.createdAt,
           updatedAt: row.updatedAt,
         })
       }
-      if (row.ingredient.id) {
-        productsMap.get(productId)!.ingredients.push({
-          id: row.ingredient.id,
-          name: row.ingredient.name,
-          createdAt: row.ingredient.createdAt,
-          updatedAt: row.ingredient.updatedAt,
+      const product = products.get(row.id)!
+      if (row.ingredient?.id) {
+        product.ingredients.push(row.ingredient)
+      }
+      if (row.recipe?.ingredientId) {
+        product.recipe.push({
+          ...row.recipe,
+          quantity: Number(row.recipe.quantity),
+          additionalQuantity: Number(row.recipe.additionalQuantity),
+          additionalPrice: Number(row.recipe.additionalPrice),
+          removalDiscount: Number(row.recipe.removalDiscount),
         })
       }
     }
+    return [...products.values()]
+  }
 
+  async getProducts(request: GetProductsRepository.Request): Promise<GetProductsRepository.Response> {
+    const { where, replacements } = this.filters(request)
+    const [count] = await this.sequelize.query<{ total: string }>(`SELECT count(*) AS total FROM "Products" p ${where}`, {
+      replacements,
+      type: QueryTypes.SELECT,
+    })
     return {
-      data: Array.from(productsMap.values()),
-      total: countResult?.total || 0,
-      offset: offset,
-      limit: limit,
+      data: await this.readProducts(request),
+      total: Number(count.total),
+      offset: request.offset ?? 0,
+      limit: request.limit ?? 10,
     }
   }
 
-  async getProduct(request: GetProductRepository.Request): Promise<GetProductRepository.Response> {
-    const sql = `
-      select
-        p.id,
-        p.name,
-        p.price,
-        p.active,
-        i.id as "ingredient.id",
-        i.name as "ingredient.name",
-        i."createdAt" as "ingredient.createdAt",
-        i."updatedAt" as "ingredient.updatedAt",
-        p."createdAt",
-        p."updatedAt"
-      from "Products" p
-      left join "ProductsIngredients" pi on (pi."productId" = p.id)
-      left join "Ingredients" i on (i.id = pi."ingredientId")
-      where p.id = :productId
-    `
-    const queryProduct = await this.sequelize.query<GetProductRepository.QueryResponse>(sql, {
-      replacements: { productId: request.productId },
-      type: QueryTypes.SELECT,
-      nest: true,
-    })
-
-    if (!queryProduct || !Array.isArray(queryProduct) || queryProduct.length === 0) {
-      return undefined
-    }
-
-    const product: GetProductRepository.Response = {
-      id: queryProduct[0].id,
-      name: queryProduct[0].name,
-      price: queryProduct[0].price,
-      active: queryProduct[0].active,
-      ingredients: [],
-      createdAt: queryProduct[0].createdAt,
-      updatedAt: queryProduct[0].updatedAt,
-    }
-
-    queryProduct.forEach((row) => {
-      if (row.ingredient.id) {
-        product.ingredients.push({
-          id: row.ingredient.id,
-          name: row.ingredient.name,
-          createdAt: row.ingredient.createdAt,
-          updatedAt: row.ingredient.updatedAt,
-        })
-      }
-    })
-
+  async getProduct({ productId }: GetProductRepository.Request): Promise<GetProductRepository.Response> {
+    const [product] = await this.readProducts({ ids: [productId] })
     return product
   }
 
-  async createProduct(request: CreateProductRepository.Request): Promise<CreateProductRepository.Response> {
-    const transaction = await this.sequelize.transaction()
-
-    try {
-      const product = await this.sequelize.query<CreateProductRepository.ProductQueryResponse>(
-        `
-        insert into "Products" (name, price, active, "createdAt", "updatedAt")
-        values (:name, :price, :active, NOW(), NOW())
-        returning id, name, price, active, "createdAt", "updatedAt"
-      `,
-        {
-          replacements: { name: request.name, price: request.price, active: request.active ?? true },
-          type: QueryTypes.SELECT,
-          plain: true,
-          transaction,
-        },
-      )
-
-      if (!product) {
-        throw new Error('Failed to create product')
-      }
-
-      if (request.ingredientIds && request.ingredientIds.length > 0) {
-        for (const ingredientId of request.ingredientIds) {
-          await this.addProductIngredient({ productId: product.id, ingredientId }, transaction)
-        }
-      }
-
-      await transaction.commit()
-      return product
-    } catch (error) {
-      await transaction.rollback()
-      throw error
-    }
-  }
-
-  async addProductIngredient(request: AddProductIngredientRepository.Request, transaction: Transaction): Promise<void> {
-    const ingredientSql = `
-      insert into "ProductsIngredients" ("productId", "ingredientId")
-      values (:productId, :ingredientId)
-    `
-
-    await this.sequelize.query(ingredientSql, {
-      replacements: { productId: request.productId, ingredientId: request.ingredientId },
+  private async validateStockConfiguration(product: StockProduct, transaction: Transaction): Promise<void> {
+    calculateConsumption(product, 1)
+    const stockIds = [...new Set(product.type === 'simple' ? [product.stockItemId!] : product.recipe.map((item) => item.stockItemId))]
+    const stockItems = await this.sequelize.query<{ id: string; unit: string }>('SELECT id, unit FROM "StockItems" WHERE id IN (:ids) ORDER BY id FOR SHARE', {
+      replacements: { ids: stockIds },
       type: QueryTypes.SELECT,
       transaction,
     })
+    if (stockItems.length !== stockIds.length) {
+      throw new ApplicationError('VALIDATION_ERROR', 'Um item de estoque informado não existe.')
+    }
+    if (product.type === 'simple' && stockItems[0].unit !== 'unit') {
+      throw new ApplicationError('VALIDATION_ERROR', 'Produto simples deve usar um item de estoque controlado em unidades.')
+    }
+    const units = new Map(stockItems.map((item) => [item.id, item.unit]))
+    if (
+      product.recipe.some(
+        (ingredient) =>
+          units.get(ingredient.stockItemId) === 'unit' &&
+          (!Number.isInteger(Number(ingredient.quantity)) || !Number.isInteger(Number(ingredient.additionalQuantity))),
+      )
+    ) {
+      throw new ApplicationError('VALIDATION_ERROR', 'Ingredientes controlados por unidade exigem quantidades inteiras na receita e nos adicionais.')
+    }
+    if (product.recipe.length) {
+      const ingredients = await this.sequelize.query<{ id: string }>('SELECT id FROM "Ingredients" WHERE id IN (:ids) ORDER BY id FOR KEY SHARE', {
+        replacements: { ids: product.recipe.map((item) => item.ingredientId) },
+        type: QueryTypes.SELECT,
+        transaction,
+      })
+      if (ingredients.length !== product.recipe.length) {
+        throw new ApplicationError('VALIDATION_ERROR', 'Um ingrediente informado na receita não existe.')
+      }
+    }
   }
 
-  async updateProduct({ id, name, price, ingredientIds, active }: UpdateProductRepository.Request): Promise<UpdateProductRepository.Response> {
-    const transaction = await this.sequelize.transaction()
-
-    try {
-      const product = (await this.sequelize.query(
+  private async replaceRecipe(productId: string, recipe: RecipeIngredient[], transaction: Transaction): Promise<void> {
+    await this.sequelize.query('DELETE FROM "ProductIngredients" WHERE "productId" = :productId', {
+      replacements: { productId },
+      transaction,
+    })
+    for (const ingredient of recipe) {
+      await this.sequelize.query(
         `
-        update "Products"
-        set 
-          name = coalesce(:name, name),
-          price = coalesce(:price, price),
-          active = coalesce(:active, active),
-          "updatedAt" = NOW()
-        where id = :id
-        returning id, name, price, active, "createdAt", "updatedAt"
+        INSERT INTO "ProductIngredients"
+          ("productId", "ingredientId", "stockItemId", quantity, "canAdd", "canRemove",
+           "additionalQuantity", "additionalPrice", "removalDiscount", "createdAt", "updatedAt")
+        VALUES
+          (:productId, :ingredientId, :stockItemId, :quantity, :canAdd, :canRemove,
+           :additionalQuantity, :additionalPrice, :removalDiscount, NOW(), NOW())
+      `,
+        { replacements: { productId, ...ingredient }, transaction },
+      )
+    }
+  }
+
+  async createProduct(request: CreateProductRepository.Request): Promise<CreateProductRepository.Response> {
+    return this.sequelize.transaction(async (transaction) => {
+      const config: StockProduct = {
+        type: request.type,
+        price: request.price,
+        stockItemId: request.stockItemId ?? null,
+        recipe: request.recipe ?? [],
+      }
+      await this.validateStockConfiguration(config, transaction)
+      const [created] = await this.sequelize.query<{ id: string }>(
+        `
+        INSERT INTO "Products" (name, price, active, type, "stockItemId", "createdAt", "updatedAt")
+        VALUES (:name, :price, :active, :type, :stockItemId, NOW(), NOW())
+        RETURNING id
       `,
         {
-          replacements: { id, name: name ?? null, price: price ?? null, active: active ?? null },
+          replacements: { name: request.name, price: config.price, active: request.active ?? true, type: config.type, stockItemId: config.stockItemId },
           type: QueryTypes.SELECT,
-          plain: true,
           transaction,
         },
-      )) as UpdateProductRepository.Response
-
-      if (product && ingredientIds !== undefined) {
-        await this.sequelize.query('delete from "ProductsIngredients" where "productId" = :productId', {
-          replacements: { productId: id },
-          type: QueryTypes.DELETE,
-          transaction,
-        })
-
-        if (ingredientIds.length > 0) {
-          for (const ingredientId of ingredientIds) {
-            await this.addProductIngredient({ productId: id, ingredientId }, transaction)
-          }
-        }
-      }
-
-      await transaction.commit()
+      )
+      await this.replaceRecipe(created.id, config.recipe, transaction)
+      const [product] = await this.readProducts({ ids: [created.id] }, transaction)
       return product
-    } catch (error) {
-      await transaction.rollback()
-      throw error
-    }
+    })
   }
 
-  async deleteProduct(request: DeleteProductRepository.Request): Promise<DeleteProductRepository.Response> {
-    const transaction = await this.sequelize.transaction()
-
-    try {
-      await this.sequelize.query('delete from "ProductsIngredients" where "productId" = :productId', {
-        replacements: { productId: request.id },
-        type: QueryTypes.DELETE,
-        transaction,
-      })
-
-      const result = await this.sequelize.query(`delete from "Products" where id = :id returning id, name, price`, {
+  async updateProduct(request: UpdateProductRepository.Request): Promise<UpdateProductRepository.Response> {
+    return this.sequelize.transaction(async (transaction) => {
+      // Order snapshots take FOR SHARE on this row, so they see one complete recipe.
+      const [locked] = await this.sequelize.query<{ id: string }>('SELECT id FROM "Products" WHERE id = :id FOR UPDATE', {
         replacements: { id: request.id },
+        type: QueryTypes.SELECT,
         transaction,
       })
+      if (!locked) {
+        return null
+      }
+      const [current] = await this.readProducts({ ids: [request.id] }, transaction)
+      const type = request.type ?? current.type
+      const config: StockProduct = {
+        type,
+        price: request.price ?? current.price,
+        stockItemId: request.stockItemId !== undefined ? request.stockItemId : type === 'composed' ? null : current.stockItemId,
+        recipe: request.recipe ?? (type === 'simple' ? [] : current.recipe),
+      }
+      await this.validateStockConfiguration(config, transaction)
+      await this.sequelize.query(
+        `
+        UPDATE "Products" SET name = :name, price = :price, active = :active,
+          type = :type, "stockItemId" = :stockItemId, "updatedAt" = NOW()
+        WHERE id = :id
+      `,
+        {
+          replacements: {
+            id: request.id,
+            name: request.name ?? current.name,
+            price: config.price,
+            active: request.active ?? current.active,
+            type: config.type,
+            stockItemId: config.stockItemId,
+          },
+          transaction,
+        },
+      )
+      if (request.recipe !== undefined || type !== current.type) {
+        await this.replaceRecipe(request.id, config.recipe, transaction)
+      }
+      const [product] = await this.readProducts({ ids: [request.id] }, transaction)
+      return product
+    })
+  }
 
-      await transaction.commit()
-      return Array.isArray(result) && result[0].length > 0
-    } catch (error) {
-      await transaction.rollback()
-      throw error
-    }
+  async deleteProduct({ id }: DeleteProductRepository.Request): Promise<DeleteProductRepository.Response> {
+    return this.sequelize.transaction(async (transaction) => {
+      const [product] = await this.sequelize.query<{ id: string }>('SELECT id FROM "Products" WHERE id = :id FOR UPDATE', {
+        replacements: { id },
+        type: QueryTypes.SELECT,
+        transaction,
+      })
+      if (!product) {
+        return false
+      }
+      const [orderProduct] = await this.sequelize.query<{ id: string }>('SELECT id FROM "OrderProducts" WHERE "productId" = :id LIMIT 1', {
+        replacements: { id },
+        type: QueryTypes.SELECT,
+        transaction,
+      })
+      if (orderProduct) {
+        throw new ApplicationError('VALIDATION_ERROR', 'Desative o produto para preservar o histórico dos pedidos.')
+      }
+      await this.replaceRecipe(id, [], transaction)
+      await this.sequelize.query('DELETE FROM "Products" WHERE id = :id', { replacements: { id }, transaction })
+      return true
+    })
   }
 }
