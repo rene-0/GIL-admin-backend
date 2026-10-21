@@ -14,10 +14,10 @@ export class CreateOrderController implements HttpController {
   ) {}
 
   async handle(request: CreateOrderController.HttpRequest): Promise<HttpResponse<CreateOrderController.Response>> {
-    const { products, contactId, address, paymentType, deliveryType } = request.body
+    const { products, contactId, address, paymentType, deliveryType, tableId } = request.body
     const adminId = request.auth!.id
 
-    const canCreateOrderResult = await this.canCreateOrder.canCreateOrder({ contactId })
+    const canCreateOrderResult = contactId ? await this.canCreateOrder.canCreateOrder({ contactId }) : true
 
     if (canCreateOrderResult !== true) {
       throw new ApplicationError('ORDER_CANNOT_BE_CREATED', canCreateOrderResult.message)
@@ -30,6 +30,7 @@ export class CreateOrderController implements HttpController {
       address,
       paymentType,
       deliveryType,
+      tableId,
     })
 
     if (!order) {
@@ -44,10 +45,11 @@ export namespace CreateOrderController {
   export type HttpRequest = Request<any, any, Body>
 
   type Body = {
+    tableId?: string | null
     products: Product[]
-    contactId: Contact['id']
+    contactId?: Contact['id']
     paymentType: string
-    deliveryType: 'delivery' | 'takeout'
+    deliveryType: 'delivery' | 'takeout' | 'dine_in'
     address: string | null
   }
 
@@ -58,6 +60,6 @@ export namespace CreateOrderController {
     status: string
     createdAt: string
     updatedAt: string
-    deliveryType: 'delivery' | 'takeout'
+    deliveryType: 'delivery' | 'takeout' | 'dine_in'
   }
 }

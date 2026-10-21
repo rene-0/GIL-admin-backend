@@ -1,23 +1,25 @@
 import { scaled } from '../../stock/order-consumption'
-import { Admin } from "./Admin"
-import { Contact } from "./Contact"
-import { OrderProduct } from "./OrderProduct"
-import { User } from "./User"
+import { Admin } from './Admin'
+import { Contact } from './Contact'
+import { EstablishmentTable } from './EstablishmentTable'
+import { OrderProduct } from './OrderProduct'
+import { User } from './User'
 
 export class Order {
   constructor(
     private readonly _id: string,
-    private readonly _status: "canceled" | "pending" | "accepted" | "done",
+    private readonly _status: 'canceled' | 'pending' | 'accepted' | 'done',
     private readonly _orderProducts: OrderProduct[],
     private readonly _createdAt: string,
     private readonly _updatedAt: string,
-    private readonly _paymentType: "card" | "money",
+    private readonly _paymentType: 'card' | 'money',
     private readonly _address: string | null,
-    private readonly _deliveryType: "delivery" | "takeout",
+    private readonly _deliveryType: 'delivery' | 'takeout' | 'dine_in',
     private readonly _deliveryFee: number | null,
     private readonly _user?: User,
     private readonly _admin?: Admin,
     private readonly _contact?: Contact,
+    private readonly _table: EstablishmentTable | null = null,
     private readonly _returnToStock: boolean | null = null,
   ) {
     this._deliveryFee = _deliveryFee === null || _deliveryFee === undefined ? null : Number(_deliveryFee)
@@ -37,6 +39,9 @@ export class Order {
   }
   get contact() {
     return this._contact
+  }
+  get table() {
+    return this._table
   }
   get orderProducts() {
     return this._orderProducts
@@ -67,7 +72,7 @@ export class Order {
       total += scaled(orderProduct.pricePaid, 100) * orderProduct.quantity
     })
 
-    if (this._deliveryType === "delivery" && this._deliveryFee !== null && this._deliveryFee !== undefined) {
+    if (this._deliveryType === 'delivery' && this._deliveryFee !== null && this._deliveryFee !== undefined) {
       total += scaled(this._deliveryFee, 100)
     }
 
@@ -87,6 +92,8 @@ export class Order {
       address: this.address,
       deliveryType: this.deliveryType,
       deliveryFee: this.deliveryFee,
+      tableId: this._table?.id ?? null,
+      table: this._table?.toJson() ?? null,
       orderProducts: this._orderProducts.map((orderProduct) => orderProduct.toJson()),
       createdAt: this._createdAt,
       updatedAt: this._updatedAt,

@@ -12,6 +12,9 @@ export const orderReadQuery = `
     CASE WHEN c.id IS NOT NULL THEN json_build_object(
       'id', c.id::text, 'name', c.name, 'phoneNumber', c."phoneNumber", 'lastMessageAt', c."lastMessageAt",
       'createdAt', c."createdAt", 'updatedAt', c."updatedAt") END AS contact,
+    CASE WHEN t.id IS NOT NULL THEN json_build_object(
+      'id', t.id::text, 'name', t.name, 'active', t.active,
+      'createdAt', t."createdAt", 'updatedAt', t."updatedAt") END AS "table",
     COALESCE((SELECT json_agg(json_build_object(
       'id', op.id::text, 'quantity', op.quantity, 'pricePaid', op."pricePaid",
       'createdAt', op."createdAt", 'updatedAt', op."updatedAt",
@@ -35,4 +38,5 @@ export const orderReadQuery = `
   LEFT JOIN "Users" u ON u.id = o."userId"
   LEFT JOIN "Admins" a ON a.id = o."adminId"
   LEFT JOIN "Contacts" c ON c.id = o."contactId"
+  LEFT JOIN "EstablishmentTables" t ON t.id = o."tableId"
 `

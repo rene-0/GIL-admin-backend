@@ -1,6 +1,6 @@
-import { OrderProductInput } from '../../../../domain/use-cases/order/order-product-input'
 import { ApplicationError } from '../../../../domain/errors/application-error'
 import { Order } from '../../../../domain/models/entities/Order'
+import { OrderProductInput } from '../../../../domain/use-cases/order/order-product-input'
 import { IUpdateOrder } from '../../../../domain/use-cases/order/update-order'
 import { ok } from '../../../helpers/http-response'
 import { HttpResponse, HttpRequest as Request } from '../../../protocols/http/http'
@@ -11,7 +11,7 @@ export class UpdateOrderController implements HttpController {
 
   async handle(request: UpdateOrderController.HttpRequest): Promise<HttpResponse<UpdateOrderController.Response>> {
     const { id } = request.params
-    const { status, returnToStock, contactId, products, address, paymentType, deliveryType } = request.body
+    const { status, returnToStock, contactId, products, address, paymentType, deliveryType, tableId } = request.body
 
     const order = await this.updateOrder.updateOrder({
       orderId: id,
@@ -23,6 +23,7 @@ export class UpdateOrderController implements HttpController {
       address,
       paymentType,
       deliveryType,
+      tableId,
     })
 
     if (!order) {
@@ -37,13 +38,14 @@ export namespace UpdateOrderController {
   export type HttpRequest = Request<{ id: string }, any, Body>
 
   type Body = {
+    tableId?: string | null
     status?: Order['status']
     returnToStock?: boolean
     contactId?: string
     products?: Product[]
     paymentType?: string
     address?: string | null
-    deliveryType?: 'delivery' | 'takeout'
+    deliveryType?: 'delivery' | 'takeout' | 'dine_in'
   }
 
   type Product = OrderProductInput

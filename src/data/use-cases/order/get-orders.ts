@@ -1,6 +1,6 @@
+import { IGetOrders } from '../../../domain/use-cases/order/get-orders'
+import { GetOrdersRepository } from '../../protocols/order/get-orders-repository'
 import { mapOrder } from './order-mapper'
-import { IGetOrders } from "../../../domain/use-cases/order/get-orders"
-import { GetOrdersRepository } from "../../protocols/order/get-orders-repository"
 
 export class GetOrders implements IGetOrders {
   constructor(readonly orderRepository: GetOrdersRepository) {}

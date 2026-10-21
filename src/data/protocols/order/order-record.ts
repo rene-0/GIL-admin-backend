@@ -30,6 +30,14 @@ export type OrderProductRecord = Dated & {
   }
 }
 
+type Table = {
+  id: string
+  name: string
+  active: boolean
+  createdAt: string
+  updatedAt: string
+}
+
 export type OrderRecord = Dated & {
   id: string
   status: Order['status']
@@ -37,9 +45,10 @@ export type OrderRecord = Dated & {
   user?: Person & { phoneNumber: string }
   admin?: Person
   contact?: Dated & { id: string; name: string; phoneNumber: string; lastMessageAt: string | null }
-  deliveryType: 'delivery' | 'takeout'
+  deliveryType: 'delivery' | 'takeout' | 'dine_in'
   paymentType: 'money' | 'card'
   address: string | null
   deliveryFee: number | null
   orderProducts: OrderProductRecord[]
+  table?: Table | null
 }

@@ -1,3 +1,4 @@
+import { TableRepository } from '../../infrastructure/db/postgres/repositories/table-repository'
 import { ConversationHistoryBuilder } from '../../data/services/whatsapp/conversation-history-builder'
 import { GeminiToolExecutor } from '../../data/services/whatsapp/gemini-tool-executor'
 import { CanCreateOrder } from '../../data/use-cases/can/can-create-order'
@@ -32,7 +33,7 @@ const orderRepository = new OrderRepository()
 const productRepository = new ProductRepository()
 const webhookRepository = new WebhookEventsRepository()
 
-const createOrder = new CreateOrder(orderRepository, configurationRepository)
+const createOrder = new CreateOrder(orderRepository, configurationRepository, new TableRepository())
 const canCreateOrder = new CanCreateOrder(contactRepository, orderRepository)
 const updateConversation = new UpdateConversation(conversationRepository)
 const sendGeminiReply = new SendGeminiReply(

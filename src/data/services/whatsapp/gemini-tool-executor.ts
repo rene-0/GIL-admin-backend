@@ -30,6 +30,12 @@ export class GeminiToolExecutor {
       return
     }
 
+    // Tool arguments are untrusted: never allow AI to assign a table or use dine-in.
+    if (functionCall.args.tableId != null || functionCall.args.table != null || !['delivery', 'takeout'].includes(functionCall.args.deliveryType)) {
+      await this.updateConversation.updateConversation({ id: conversation.id, mode: 'agent' })
+      return
+    }
+
     const canCreateOrder = await this.canCreateOrder.canCreateOrder({ contactId: conversation.contact.id })
     if (canCreateOrder !== true) {
       console.log("Cant create order, reason:", canCreateOrder)

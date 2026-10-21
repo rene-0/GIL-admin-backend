@@ -29,8 +29,8 @@ export class OrderRepository
     if (request.status !== 'pending') throw new ApplicationError('VALIDATION_ERROR', 'Novos pedidos devem iniciar como pendentes.')
     return this.sequelize.transaction(async (transaction) => {
       const [order] = await this.sequelize.query<{ id: string }>(
-        `INSERT INTO "Orders" (status, "userId", "adminId", "conversationId", "contactId", "paymentType", "deliveryType", address, "deliveryFee", "createdAt", "updatedAt")
-         VALUES ('pending', :userId, :adminId, :conversationId, :contactId, :paymentType, :deliveryType, :address, :deliveryFee, NOW(), NOW()) RETURNING id`,
+        `INSERT INTO "Orders" (status, "userId", "adminId", "conversationId", "contactId", "tableId", "paymentType", "deliveryType", address, "deliveryFee", "createdAt", "updatedAt")
+         VALUES ('pending', :userId, :adminId, :conversationId, :contactId, :tableId, :paymentType, :deliveryType, :address, :deliveryFee, NOW(), NOW()) RETURNING id`,
         {
           replacements: {
             userId: request.userId ?? null,
@@ -41,6 +41,7 @@ export class OrderRepository
             deliveryType: request.deliveryType,
             address: request.address ?? null,
             deliveryFee: request.deliveryFee,
+            tableId: request.tableId ?? null,
           },
           type: QueryTypes.SELECT,
           transaction,
@@ -72,7 +73,7 @@ export class OrderRepository
       }
       const setParts: string[] = []
       const replacements: Record<string, unknown> = { orderId: request.orderId }
-      for (const field of ['status', 'contactId', 'paymentType', 'address', 'deliveryType', 'deliveryFee'] as const) {
+      for (const field of ['status', 'contactId', 'tableId', 'paymentType', 'address', 'deliveryType', 'deliveryFee'] as const) {
         if (request[field] !== undefined) {
           setParts.push(`"${field}" = :${field}`)
           replacements[field] = request[field]

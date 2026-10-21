@@ -1,8 +1,8 @@
-import { DataTypes, QueryInterface, Sequelize } from "sequelize"
+import { DataTypes, QueryInterface, Sequelize } from 'sequelize'
 
 export = {
   up: async (queryInterface: QueryInterface) => {
-    await queryInterface.createTable("Orders", {
+    await queryInterface.createTable('Orders', {
       id: {
         type: DataTypes.BIGINT,
         autoIncrement: true,
@@ -10,7 +10,7 @@ export = {
         allowNull: false,
       },
       status: {
-        type: DataTypes.ENUM("canceled", "pending", "accepted", "done"),
+        type: DataTypes.ENUM('canceled', 'pending', 'accepted', 'done'),
         allowNull: false,
       },
       userId: {
@@ -18,8 +18,8 @@ export = {
         autoIncrement: false,
         allowNull: true,
         references: {
-          model: "Users", // nome da tabela, não o nome do modelo
-          key: "id",
+          model: 'Users', // nome da tabela, não o nome do modelo
+          key: 'id',
         },
       },
       adminId: {
@@ -27,8 +27,8 @@ export = {
         autoIncrement: false,
         allowNull: true,
         references: {
-          model: "Admins",
-          key: "id",
+          model: 'Admins',
+          key: 'id',
         },
       },
       paymentType: {
@@ -57,8 +57,8 @@ export = {
         autoIncrement: false,
         allowNull: true,
         references: {
-          model: "Conversations",
-          key: "id",
+          model: 'Conversations',
+          key: 'id',
         },
       },
       contactId: {
@@ -66,19 +66,19 @@ export = {
         autoIncrement: false,
         allowNull: true,
         references: {
-          model: "Contacts",
-          key: "id",
+          model: 'Contacts',
+          key: 'id',
         },
       },
       createdAt: {
         type: DataTypes.DATE,
         allowNull: false,
-        defaultValue: Sequelize.literal("CURRENT_TIMESTAMP"),
+        defaultValue: Sequelize.literal('CURRENT_TIMESTAMP'),
       },
       updatedAt: {
         type: DataTypes.DATE,
         allowNull: false,
-        defaultValue: Sequelize.literal("CURRENT_TIMESTAMP"),
+        defaultValue: Sequelize.literal('CURRENT_TIMESTAMP'),
       },
     })
     await queryInterface.sequelize.query(`
@@ -88,6 +88,6 @@ export = {
   },
 
   down: async (queryInterface: QueryInterface) => {
-    await queryInterface.dropTable("Orders")
+    await queryInterface.dropTable('Orders')
   },
 }

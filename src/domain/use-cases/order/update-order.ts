@@ -12,10 +12,11 @@ export namespace IUpdateOrder {
     status?: Order["status"]
     returnToStock?: boolean
     contactId?: string
+    tableId?: string | null
     products?: Product[]
     paymentType?: string
     address?: string | null
-    deliveryType?: "delivery" | "takeout"
+    deliveryType?: "delivery" | "takeout" | "dine_in"
   }
 
   type Product = OrderProductInput

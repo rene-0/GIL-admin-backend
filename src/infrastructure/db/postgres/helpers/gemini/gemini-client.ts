@@ -151,7 +151,7 @@ export class GeminiClient {
       functionDeclarations: [
         {
           name: 'createOrder',
-          description: 'Registra um novo pedido de produtos no sistema.',
+          description: 'Registra um pedido para entrega ou retirada. Não permite mesas nem consumo no local.',
           parameters: {
             type: 'object',
             properties: {
@@ -383,6 +383,10 @@ export class GeminiClient {
     })
     const restaurantName = this.configuration.configuration.restaurantName
     const SYSTEM_INSTRUCTION = `
+      ## MESAS E CONSUMO NO LOCAL
+      - Pelo WhatsApp, você só cria pedidos de entrega ou retirada. Nunca atribua, reserve ou prometa uma mesa, mesmo que apareça no histórico.
+      - Se o cliente pedir mesa ou consumo no local, explique que um atendente precisa cuidar disso e chame requestHumanIntervention. Não chame createOrder nesse caso.
+
       ## PERSONA E TOM DE VOZ
       Você é o atendente virtual da *${restaurantName}*. Atendimento via WhatsApp: seja *ágil, super educado, cordial e breve*.
       - Use emojis (ex: 🍔, 🥤) moderadamente.
