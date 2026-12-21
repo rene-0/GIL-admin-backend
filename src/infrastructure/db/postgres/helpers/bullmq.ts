@@ -1,5 +1,5 @@
-import { Job, Queue, QueueOptions, Worker, WorkerOptions } from "bullmq"
-import IORedis, { Redis } from "ioredis"
+import { Job, Queue, QueueOptions, Worker, WorkerOptions } from 'bullmq'
+import IORedis, { Redis } from 'ioredis'
 type Handler<T = any> = (data: T) => Promise<void>
 
 class BullMQManager {
@@ -38,20 +38,20 @@ class BullMQManager {
       // Configura a conexão com o Redis
       this.redisConnection = new IORedis(
         {
-          host: process.env.REDIS_HOST || "localhost",
+          host: process.env.REDIS_HOST || 'localhost',
           port: Number(process.env.REDIS_PORT) || 6379,
           maxRetriesPerRequest: null,
         }, // Obrigatório para o BullMQ
       )
 
-      this.redisConnection.on("connect", () => console.log("🎯 Redis conectado com sucesso"))
+      this.redisConnection.on('connect', () => console.log('🎯 Redis conectado com sucesso'))
 
-      this.redisConnection.on("error", (err) => console.error("Redis erro:", err))
+      this.redisConnection.on('error', (err) => console.error('Redis erro:', err))
 
-      console.log("🐂 BullMQ (Redis) Inicializado")
+      console.log('🐂 BullMQ (Redis) Inicializado')
       return this.redisConnection
     } catch (err) {
-      console.error("Erro ao conectar no Redis:", err)
+      console.error('Erro ao conectar no Redis:', err)
       this.isConnecting = false
       await new Promise((res) => setTimeout(res, 2000))
       return this.connect()
@@ -75,7 +75,7 @@ class BullMQManager {
   }
 
   /**
-   * Publica um Job na fila (Equivalente ao publish do RabbitMQ)
+   * Publica um Job na fila
    * Permite passar opções extras do BullMQ, como 'delay' e 'jobId'
    */
   async publish<T = any>(
@@ -87,7 +87,7 @@ class BullMQManager {
       jobId?: string
     },
   ) {
-    console.log("Puiblish queue", queueName, jobName, data, options)
+    console.log('Puiblish queue', queueName, jobName, data, options)
     const queue = await this.getOrCreateQueue(queueName)
 
     await queue.add(jobName, data, {
@@ -95,7 +95,7 @@ class BullMQManager {
       delay: options?.delay,
       attempts: 3,
       backoff: {
-        type: "exponential",
+        type: 'exponential',
         delay: 1000,
       },
       removeOnComplete: true,
@@ -104,7 +104,7 @@ class BullMQManager {
   }
 
   /**
-   * Consome as mensagens da fila (Equivalente ao consume do RabbitMQ)
+   * Consome as mensagens da fila
    */
   async consume<T = any>(queueName: string, handler: Handler<T>, concurrency = 10) {
     const connection = await this.connect()
@@ -115,7 +115,7 @@ class BullMQManager {
 
     const workerOpts: WorkerOptions = {
       connection: connection as any,
-      concurrency, // Equivalente ao prefetch do RabbitMQ
+      concurrency,
     }
 
     const worker = new Worker(
@@ -131,7 +131,7 @@ class BullMQManager {
       workerOpts,
     )
 
-    worker.on("failed", (job, err) => {
+    worker.on('failed', (job, err) => {
       console.error(`Job ${job?.id} falhou definitivamente:`, err.message)
     })
 
@@ -151,16 +151,16 @@ class BullMQManager {
     if (existingJob) {
       const state = await existingJob.getState()
 
-      if (state === "delayed") {
+      if (state === 'delayed') {
         await existingJob.changeDelay(delay)
         return
       }
 
-      if (state === "active") {
+      if (state === 'active') {
         return
       }
 
-      if (state === "completed" || state === "failed") {
+      if (state === 'completed' || state === 'failed') {
         await existingJob.remove()
       }
     }
@@ -170,7 +170,7 @@ class BullMQManager {
       delay,
       attempts: 3,
       backoff: {
-        type: "exponential",
+        type: 'exponential',
         delay: 1000,
       },
       removeOnComplete: true,
