@@ -114,6 +114,6 @@ Para compilar o projeto, execute `npm run build`. A verificação de tipos pode 
 - Implementar práticas de CI/CD.
 - Documentar os endpoints e exemplos de requisição e resposta em OpenAPI.
 - Separar o processamento de mensagens em um serviço separado de maneira que possa ser escalável.
-- Recuperação de senha
-- Implementar a funcionalidade do input de busca
+- Recuperação de senha.
+- Implementar a funcionalidade do input de busca.
 - ~~Incluir exemplos visuais ou uma demonstração do fluxo de atendimento quando houver material disponível.~~
