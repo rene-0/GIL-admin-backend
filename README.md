@@ -111,7 +111,7 @@ Para compilar o projeto, execute `npm run build`. A verificação de tipos pode 
 - Aprimorar a separação entre camadas por meio de contratos para integrações externas, filas e emissão de eventos.
 - Separar o cache de configurações da implementação do repositório PostgreSQL.
 - Adicionar testes automatizados para, pelo menos, regras de pedidos, consumo e devolução de estoque.
-- Implementar práticas de CI/CD
+- Implementar práticas de CI/CD.
 - Documentar os endpoints e exemplos de requisição e resposta em OpenAPI.
 - Separar o processamento de mensagens em um serviço separado de maneira que possa ser escalável.
 - Recuperação de senha
