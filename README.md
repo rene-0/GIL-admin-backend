@@ -1,6 +1,6 @@
 # GIL-admin-backend
 
-**GLI — Gestão inteligente para lanchonetes**
+**GIL — Gestão inteligente para lanchonetes**
 
 Backend do painel administrativo para lanchonetes, pizzarias e estabelecimentos semelhantes. Reúne operações de atendimento via WhatsApp, pedidos, catálogo e estoque em uma API HTTP.
 
@@ -12,7 +12,7 @@ Este repositório contém o backend. A integração com serviços externos depen
 
 ## Demonstração
 
-<img src="./docs/images/pedidos.png" alt="Gestão de pedidos" width="300"><img src="./docs/images/atendimento.png" alt="Tela de atendimento" width="300"><img src="./docs/images/mesas.png" alt="Tela de mesas" width="300"><img src="./docs/images/produtos.png" alt="Tela de produtos" width="300"><img src="./docs/images/ingredientes.png" alt="Tela de ingredientes" width="300"><img src="./docs/images/estoque.png" alt="Tela de estoque" width="300"><img src="./docs/images/agenda.png" alt="Tela de agenda" width="300"><img src="./docs/images/configuracao.png" alt="Tela de configuração" width="300">
+<img src="./docs/images/login.png" alt="Tela de login" width="300"><img src="./docs/images/pedidos.png" alt="Gestão de pedidos" width="300"><img src="./docs/images/atendimento.png" alt="Tela de atendimento" width="300"><img src="./docs/images/mesas.png" alt="Tela de mesas" width="300"><img src="./docs/images/produtos.png" alt="Tela de produtos" width="300"><img src="./docs/images/ingredientes.png" alt="Tela de ingredientes" width="300"><img src="./docs/images/estoque.png" alt="Tela de estoque" width="300"><img src="./docs/images/agenda.png" alt="Tela de agenda" width="300"><img src="./docs/images/configuracao.png" alt="Tela de configuração" width="300">
 
 ## Funcionalidades implementadas
 
@@ -114,4 +114,6 @@ Para compilar o projeto, execute `npm run build`. A verificação de tipos pode 
 - Implementar práticas de CI/CD
 - Documentar os endpoints e exemplos de requisição e resposta em OpenAPI.
 - Separar o processamento de mensagens em um serviço separado de maneira que possa ser escalável.
-- Incluir exemplos visuais ou uma demonstração do fluxo de atendimento quando houver material disponível.
+- Recuperação de senha
+- Implementar a funcionalidade do input de busca
+- ~~Incluir exemplos visuais ou uma demonstração do fluxo de atendimento quando houver material disponível.~~
