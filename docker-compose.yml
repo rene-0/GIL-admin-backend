@@ -4,7 +4,7 @@ services:
       context: .
       dockerfile: Dockerfile.prod
     command: npm run seed
-    restart: "no"
+    restart: 'no'
     env_file:
       - .env
     profiles:
@@ -17,7 +17,7 @@ services:
       context: .
       dockerfile: Dockerfile.prod
     command: npm run migrate
-    restart: "no"
+    restart: 'no'
     env_file:
       - .env
     profiles:
@@ -32,10 +32,9 @@ services:
     container_name: backend
     restart: unless-stopped
     ports:
-      - "127.0.0.1:3000:3000" # bind apenas ao localhost, previne acesso pela rede local
+      - '127.0.0.1:3000:3000' # bind apenas ao localhost, previne acesso pela rede local
     depends_on:
       - redis
-      - rabbitmq
       - postgres
     env_file:
       - .env
@@ -48,14 +47,6 @@ services:
     volumes:
       - redis_data:/data
     command: redis-server --appendonly yes
-
-  rabbitmq:
-    image: rabbitmq:3-management
-    container_name: rabbitmq
-    ports:
-      - "127.0.0.1:15672:15672" # painel web
-    volumes:
-      - rabbitmq_data:/var/lib/rabbitmq
 
   postgres:
     image: postgres:17
@@ -72,5 +63,4 @@ services:
 
 volumes:
   redis_data:
-  rabbitmq_data:
   postgres_data:

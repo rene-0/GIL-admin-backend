@@ -1,4 +1,4 @@
-version: "3.8"
+version: '3.8'
 name: admin-backend-dev
 
 services:
@@ -6,16 +6,10 @@ services:
     build: .
     container_name: backend
     ports:
-      - "3000:3000"
+      - '3000:3000'
     depends_on:
       - redis
-      - rabbitmq
       - postgres
-    environment:
-      REDIS_HOST: redis
-      REDIS_PORT: 6379
-      RABBITMQ_URL: amqp://guest:guest@rabbitmq:5672
-      DATABASE_HOST: host.docker.internal # para acessar o banco de dados local
     env_file:
       - .env
     volumes:
@@ -27,19 +21,10 @@ services:
     image: redis:7
     container_name: redis
     ports:
-      - "6379:6379"
+      - '6379:6379'
     volumes:
       - redis_data:/data
     command: redis-server --appendonly yes
-
-  rabbitmq:
-    image: rabbitmq:3-management
-    container_name: rabbitmq
-    ports:
-      - "5672:5672" # conexão app
-      - "15672:15672" # painel web
-    volumes:
-      - rabbitmq_data:/var/lib/rabbitmq
 
   postgres:
     image: postgres:17
@@ -52,11 +37,10 @@ services:
     volumes:
       - postgres_data:/var/lib/postgresql/data
     ports:
-      - "5432:5432"
+      - '5432:5432'
     env_file:
       - .env
 
 volumes:
   redis_data:
-  rabbitmq_data:
   postgres_data:
